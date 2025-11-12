@@ -359,7 +359,7 @@ class Puzzle:
         try:
             return self._get_answer(part="a")
         except PuzzleUnsolvedError:
-            raise AttributeError("answer_a")
+            return "answer_a"
 
     @answer_a.setter
     def answer_a(self, val: AnswerValue) -> None:
