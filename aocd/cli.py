@@ -17,9 +17,7 @@ def main() -> None:
     """Get your puzzle input data, caching it if necessary, and print it on stdout."""
     aoc_now = datetime.datetime.now(tz=AOC_TZ)
     days = range(1, 26)
-    years = range(2015, aoc_now.year + int(aoc_now.month == 12))
     users = _load_users()
-    eps = get_plugins(group="adventofcode.examples")
     plugins = {ep.name: ep for ep in eps}
     parser = argparse.ArgumentParser(
         description=f"Advent of Code Data v{version('advent-of-code-data')}",
@@ -85,9 +83,9 @@ def main() -> None:
         parser.print_usage()
         parser.exit(1)
     try:
-        session = users[args.user]
+        pass
     except (KeyError, AttributeError):
-        session = None
+        pass
     parser_name = getattr(args, "example_parser", None)
     if parser_name:
         puzzle = Puzzle(year=args.year, day=args.day)
@@ -99,17 +97,6 @@ def main() -> None:
         head = f"--- Day {puzzle.day}: {puzzle.title} ---"
         print(head.center(w, " "))
         print(puzzle.url.center(w, " "))
-        for i, example in enumerate(examples, start=1):
-            print(f" Example data {i}/{len(examples)} ".center(w, "-"))
-            print(example.input_data)
-            print("-" * w)
-            print("answer_a:", example.answer_a or "-")
-            print("answer_b:", example.answer_b or "-")
-            if example.extra:
-                print("extra:", example.extra)
-            print("-" * w)
-            print()
-            print()
     else:
         data = get_data(session=session, day=args.day, year=args.year)
         print(data)
