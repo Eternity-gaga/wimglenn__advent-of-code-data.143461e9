@@ -265,4 +265,5 @@ def get_plugins(group: str = "adventofcode.user") -> _EntryPointsType:
 
 @cache
 def _get_soup(html):
-    return bs4.BeautifulSoup(html, "html.parser")
+    """Parse HTML content and return a BeautifulSoup object"""
+    return bs4.BeautifulSoup(html, 'html.parser')
