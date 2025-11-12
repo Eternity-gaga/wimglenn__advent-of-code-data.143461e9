@@ -48,6 +48,13 @@ if t.TYPE_CHECKING:
 
 
 def __getattr__(name: str) -> t.Any:
+    if name == "submit":
+        try:
+            day, year = get_day_and_year()
+        except AocdError:
+            return _impartial_submit
+        else:
+            return partial(_impartial_submit, day=day, year=year)
     if name == "data":
         day, year = get_day_and_year()
         return get_data(day=day, year=year)
@@ -56,13 +63,6 @@ def __getattr__(name: str) -> t.Any:
         return get_puzzle(day=day, year=year)
     if name == "extra":
         return json.loads(os.environ.get("AOCD_EXTRA", "{}"))
-    if name == "submit":
-        try:
-            day, year = get_day_and_year()
-        except AocdError:
-            return _impartial_submit
-        else:
-            return partial(_impartial_submit, day=day, year=year)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
