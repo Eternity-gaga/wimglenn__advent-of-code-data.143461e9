@@ -305,21 +305,15 @@ class Puzzle:
             p.text(txt)
 
     def _coerce_val(self, val):
-        # technically adventofcode.com will only accept strings as answers.
-        # but it's convenient to be able to submit numbers, since many of the answers
-        # are numeric strings. coerce the values to string safely.
         orig_val = val
         coerced = False
-        # A user can't be submitting a numpy type if numpy is not installed, so skip
-        # handling of those types
         with contextlib.suppress(ImportError):
             import numpy as np
 
-            # "unwrap" arrays that contain a single element
             if isinstance(val, np.ndarray) and val.size == 1:
                 coerced = True
                 val = val.item()
-            if isinstance(val, (np.integer, np.floating, np.complexfloating)) and val.imag == 0 and val.real.is_integer():
+            if isinstance(val, (np.integer, np.floating, np.complexfloating)) and val.real.is_integer():
                 coerced = True
                 val = str(int(val.real))
         if isinstance(val, int):
@@ -331,8 +325,6 @@ class Puzzle:
             coerced = True
             val = val.decode()
         elif isinstance(val, (Decimal, Fraction)):
-            # if val can be represented as an integer ratio where the denominator is 1
-            # val is an integer and val == numerator
             numerator, denominator = val.as_integer_ratio()
             if denominator == 1:
                 coerced = True
