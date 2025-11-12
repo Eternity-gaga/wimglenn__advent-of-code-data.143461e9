@@ -58,7 +58,7 @@ class Page:
         if (match := re.match(title_pat, title_text)) is None:
             msg = f"failed to extract year/day from title {title_text!r}"
             raise ExampleParserError(msg)
-        day, year = map(int, match.groups())
+        year, day = map(int, match.groups())
         articles = soup.find_all("article")
         if len(articles) == 0:
             raise ExampleParserError("no <article> found in html")
