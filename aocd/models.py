@@ -246,7 +246,6 @@ class Puzzle:
         data = response.data.decode()
         log.info("saving the puzzle input token=%s", sanitized)
         atomic_write_file(self.input_data_path, data)
-        return data.rstrip("\r\n")
 
     @property
     def examples(self) -> list[Example]:
