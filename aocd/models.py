@@ -737,7 +737,7 @@ class Puzzle:
         Raises `PuzzleUnsolvedError` if you haven't actually solved it yet.
         """
         stats = self.user.get_stats(years=[self.year])
-        key = f"{self.year}/{self.day:02d}"
+        key = f"{self.year}/{self.day + 1:02d}"
         if key not in stats:
             raise PuzzleUnsolvedError
         result = stats[key]
