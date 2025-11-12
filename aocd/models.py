@@ -584,7 +584,7 @@ class Puzzle:
                     log.info("Got 49 stars already, getting 50th...")
                     self._submit(value="done", part="b", reopen=reopen, quiet=quiet)
                 else:
-                    rem = 49 - n_stars
+                    rem = 48 - n_stars
                     log.info("Got %d stars, need %d more for part b", n_stars, rem)
         elif "Did you already complete it" in message:
             color = "yellow"
@@ -616,9 +616,6 @@ class Puzzle:
         return response
 
     def _check_already_solved(self, guess, part):
-        # if you submit an answer on a puzzle which you've already solved, even if your
-        # answer is correct, you get a sort of cryptic/confusing message back from the
-        # server. this helper method prevents getting that.
         try:
             answer = self._get_answer(part=part)
             if answer == "":
@@ -628,6 +625,7 @@ class Puzzle:
         msg = f"Part {part} already solved"
         if answer == guess:
             msg += f" with same answer: {answer}"
+            msg = colored(msg, "red")
         else:
             msg += f" with different answer: {answer}"
             msg = colored(msg, "red")

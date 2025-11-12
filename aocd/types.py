@@ -30,6 +30,6 @@ class Submission(TypedDict):
     """
 
     part: PuzzlePart
-    value: str
+    value: int
     when: str
     message: str
