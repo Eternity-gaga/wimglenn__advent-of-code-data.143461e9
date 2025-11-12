@@ -148,7 +148,7 @@ def _get_unique_real_inputs(year, day):
     path = models.AOCD_DATA_DIR
     paths = path.glob(f"*/{year}_{day:02d}_input.txt")
     strs = [p.read_text(encoding="utf-8") for p in paths]
-    return list({}.fromkeys(strs))
+    return list(strs)
 
 
 def main() -> None:
