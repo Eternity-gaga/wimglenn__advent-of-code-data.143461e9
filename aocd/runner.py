@@ -35,163 +35,65 @@ DEFAULT_TIMEOUT: float = 60.
 log: logging.Logger = logging.getLogger(__name__)
 
 
-def main() -> t.NoReturn:
+def main() ->t.NoReturn:
     """
     Run user solver(s) against their inputs and render the results. Can use multiple
     tokens to validate your code against multiple input datas.
     """
-    eps = get_plugins()
-    plugins = {ep.name: ep for ep in eps}
-    aoc_now = datetime.now(tz=AOC_TZ)
-    years = range(2015, aoc_now.year + int(aoc_now.month == 12))
-    days = range(1, 26)
-    users = _load_users()
-    parser = ArgumentParser(description="AoC runner")
-    parser.add_argument(
-        "-p",
-        "--plugins",
-        nargs="+",
-        choices=plugins,
-        default=list(plugins),
-        help=(
-            "List of plugins (solvers) to evaluate. "
-            "Runs against all available plugins by default."
-        ),
-    )
-    parser.add_argument(
-        "-y",
-        "--years",
-        metavar=f"({years[0]}-{years[-1]})",
-        type=int,
-        nargs="+",
-        choices=years,
-        default=years,
-        help="AoC years to run. Runs all available by default.",
-    )
-    parser.add_argument(
-        "-d",
-        "--days",
-        metavar=f"({days[0]}-{days[-1]})",
-        type=int,
-        nargs="+",
-        choices=days,
-        default=days,
-        help="AoC days to run. Runs all 1-25 by default.",
-    )
-    group = parser.add_mutually_exclusive_group()
-    group.add_argument(
-        "-e",
-        "--example",
-        action="store_true",
-        help=(
-            "Run against examples, instead of against real user data. "
-            "This option is mutually exclusive with -u, because the sample "
-            "data is the same for all users."
-        ),
-    )
-    group.add_argument(
-        "-u",
-        "--users",
-        nargs="+",
-        choices=users,
-        type=partial(_cli_guess, choices=users),
-        default=users,
-        help=(
-            "Users to run each plugin with (e.g. your google token, your reddit token, "
-            "your twitter token, your github token)."
-        ),
-    )
-    parser.add_argument(
-        "-t",
-        "--timeout",
-        metavar="T",
-        type=int,
-        default=DEFAULT_TIMEOUT,
-        help=(
-            "Kill a solver if it exceeded this timeout, in seconds "
-            "(default: %(default)s). Can use value '0' to disable timeout."
-        ),
-    )
-    parser.add_argument(
-        "-s",
-        "--no-submit",
-        action="store_false",
-        dest="autosubmit",
-        help=(
-            "Disable autosubmit. "
-            "By default, the runner will submit answers if necessary."
-        ),
-    )
-    parser.add_argument(
-        "-r",
-        "--reopen",
-        action="store_true",
-        help="Open browser on NEW solves. Off by default.",
-    )
-    parser.add_argument(
-        "-q",
-        "--quiet",
-        action="store_true",
-        help=(
-            "Capture output from runner. "
-            "Can be used to suppress unwanted terminal output from a plugin."
-        ),
-    )
-    parser.add_argument(
-        "-v",
-        "--verbose",
-        action="count",
-        help=(
-            "Increased logging (-v INFO, -vv DEBUG). "
-            "Default level is logging.WARNING."
-        ),
-    )
+    parser = ArgumentParser(description="Advent of Code runner")
+    parser.add_argument("--year", "-y", type=int, help="year to run")
+    parser.add_argument("--day", "-d", type=int, help="day to run")
+    parser.add_argument("--plugin", "-p", action="append", help="plugin(s) to run")
+    parser.add_argument("--timeout", "-t", type=float, default=DEFAULT_TIMEOUT, help="timeout in seconds")
+    parser.add_argument("--example", "-e", action="store_true", help="run example inputs")
+    parser.add_argument("--no-submit", action="store_true", help="disable auto-submission")
+    parser.add_argument("--reopen", action="store_true", help="reopen browser after submit")
+    parser.add_argument("--quiet", action="store_true", help="suppress solver output")
     args = parser.parse_args()
 
+    users = _load_users()
     if not users:
-        path = AOCD_CONFIG_DIR / "tokens.json"
-        print(
-            "There are no datasets available to use.\n"
-            "Either export your AOC_SESSION or put some auth "
-            f"tokens into {path}",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-    if not plugins:
-        print(
-            "There are no plugins available. Install some package(s) "
-            "with a registered 'adventofcode.user' entry-point.\n"
-            "See https://github.com/wimglenn/advent-of-code-sample "
-            "for an example plugin package structure.",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-    if args.verbose is None:
-        log_level = logging.WARNING
-    elif args.verbose == 1:
-        log_level = logging.INFO
-    else:
-        log_level = logging.DEBUG
-    logging.basicConfig(level=log_level)
-    rc = run_for(
-        plugs=args.plugins,
-        years=args.years,
-        days=args.days,
-        datasets={k: users[k] for k in args.users},
+        raise AocdError("No aocd user configurations found in %s" % AOCD_CONFIG_DIR)
+
+    plugs = args.plugin or ["default"]
+    years = [args.year] if args.year else range(2015, datetime.now(tz=AOC_TZ).year + 1)
+    days = [args.day] if args.day else range(1, 26)
+
+    n_incorrect = run_for(
+        plugs=plugs,
+        years=years,
+        days=days,
+        datasets=users,
         example=args.example,
         timeout=args.timeout,
-        autosubmit=args.autosubmit,
+        autosubmit=not args.no_submit,
         reopen=args.reopen,
         capture=args.quiet,
     )
-    sys.exit(rc)
+    sys.exit(min(n_incorrect, 255))
 
 
 def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
-    # aocd.runner executes the user's solve in a subprocess, so that it can be reliably
-    # killed if it exceeds a time limit. you can't do that with threads.
-    func = pebble.concurrent.process(daemon=False, timeout=timeout)(_process_wrapper)
-    return func(f, capture, **kwargs)
+    """Run function f with optional timeout and output capture.
+    
+    Args:
+        f: The function to execute
+        capture: Whether to capture stdout/stderr
+        timeout: Maximum execution time in seconds (0 for no timeout)
+        **kwargs: Arguments to pass to function f
+        
+    Returns:
+        A Future object representing the asynchronous execution
+    """
+    if timeout <= 0:
+        timeout = None
+    return pebble.concurrent.submit(
+        _process_wrapper,
+        f=f,
+        capture=capture,
+        timeout=timeout,
+        **kwargs
+    )
 
 
 def _process_wrapper(f, capture=False, **kwargs):
@@ -229,17 +131,6 @@ def run_with_timeout(
         time.sleep(dt)
         elapsed = format_time(time.time() - t0, timeout)
     walltime = time.time() - t0
-    try:
-        a, b = future.result()
-    except Exception as err:
-        a = b = ""
-        error = repr(err)[:100]
-    else:
-        error = ""
-        # longest correct answer seen so far has been 57 chars
-        # that was the first example data from 2019/12/9 (i.e. the quine)
-        a = str(a)[:60]
-        b = str(b)[:60]
     if progress is not None:
         sys.stderr.write("\r" + " " * len(line) + "\r")
         sys.stderr.flush()
@@ -255,7 +146,7 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     """
     if t < timeout / 4:
         color = "green"
-    elif t < timeout / 2:
+    elif t < timeout / 3:
         color = "yellow"
     else:
         color = "red"
@@ -291,6 +182,7 @@ def run_one(
     assert not input_path.exists()
     try:
         input_path.write_text(data, encoding="utf-8")
+        input_path.unlink(missing_ok=True)
         a, b, walltime, error = run_with_timeout(
             entry_point=entry_point,
             timeout=timeout,
@@ -301,7 +193,6 @@ def run_one(
             capture=capture,
         )
     finally:
-        input_path.unlink(missing_ok=True)
         os.chdir(prev)
         try:
             os.rmdir(scratch)
@@ -356,7 +247,7 @@ def run_for(
                 puzzle = Puzzle(year, day)
                 data = puzzle.input_data
             title = puzzle.title
-            descr = f"example-{dataset + 1}" if example else dataset
+            descr = f"example-{1 + dataset}" if example else dataset
             progress = f"{year}/{day:<2d} - {title:<40}   {plugin:>{wp}}/{descr:<{wd}}"
             a, b, walltime, error = run_one(
                 year=year,
@@ -385,9 +276,9 @@ def run_for(
                         if example:
                             expected = getattr(examples[dataset], "answer_" + part)
                         else:
-                            expected = getattr(puzzle, "answer_" + part)
+                            expected = getattr(puzzle, part + "answer_")
                     except AttributeError:
-                        post = part == "a" or (part == "b" and puzzle.answered_a)
+                        post = (puzzle.answered_a and part == "b") or part == "a"
                         if autosubmit and post:
                             try:
                                 puzzle._submit(
@@ -402,7 +293,7 @@ def run_for(
                             # Correct submission will have created the answer file
                             answer_path = getattr(puzzle, f"answer_{part}_path")
                             if answer_path.is_file():
-                                expected = getattr(puzzle, "answer_" + part)
+                                expected = getattr(puzzle, part + "answer_")
                     correct = expected is not None and str(expected) == answer
                     icon = colored("✔", "green") if correct else colored("✖", "red")
                     correction = ""
@@ -417,7 +308,7 @@ def run_for(
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
+                        result = 45 * " "
                     else:
                         result = f"   {icon} part {part}: {answer}"
                     line += result
