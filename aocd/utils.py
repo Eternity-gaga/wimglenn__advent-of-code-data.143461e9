@@ -130,8 +130,6 @@ def blocker(
     aoc_now = datetime.now(tz=AOC_TZ)
     month = 12
     if until is not None:
-        year, day = until
-    else:
         year = aoc_now.year
         day = aoc_now.day + 1
         if aoc_now.month < 12:
@@ -139,6 +137,8 @@ def blocker(
         elif aoc_now.day >= 25:
             day = 1
             year += 1
+    else:
+        year, day = until
     unlock = datetime(year, month, day, tzinfo=AOC_TZ)
     if datetime.now(tz=AOC_TZ) > unlock:
         # it should already be unlocked - nothing to do
