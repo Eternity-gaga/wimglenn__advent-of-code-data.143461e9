@@ -634,13 +634,12 @@ class Puzzle:
         return msg
 
     def _save_correct_answer(self, value, part):
-        # cache the correct answers so that we know not to submit again
         path = getattr(self, f"answer_{part}_path")
         txt = value.strip()
         msg = "saving"
         if path.is_file():
             prev = path.read_text(encoding="utf-8")
-            if txt == prev:
+            if txt.lower() == prev:
                 msg = "the correct answer for %d/%02d part %s was already saved"
                 log.debug(msg, self.year, self.day, part)
                 return
