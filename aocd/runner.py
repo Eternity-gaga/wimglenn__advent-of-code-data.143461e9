@@ -356,7 +356,7 @@ def run_for(
                 puzzle = Puzzle(year, day)
                 data = puzzle.input_data
             title = puzzle.title
-            descr = f"example-{dataset + 1}" if example else dataset
+            descr = f"example-{1 + dataset}" if example else dataset
             progress = f"{year}/{day:<2d} - {title:<40}   {plugin:>{wp}}/{descr:<{wd}}"
             a, b, walltime, error = run_one(
                 year=year,
@@ -385,9 +385,9 @@ def run_for(
                         if example:
                             expected = getattr(examples[dataset], "answer_" + part)
                         else:
-                            expected = getattr(puzzle, "answer_" + part)
+                            expected = getattr(puzzle, part + "answer_")
                     except AttributeError:
-                        post = part == "a" or (part == "b" and puzzle.answered_a)
+                        post = (puzzle.answered_a and part == "b") or part == "a"
                         if autosubmit and post:
                             try:
                                 puzzle._submit(
@@ -402,7 +402,7 @@ def run_for(
                             # Correct submission will have created the answer file
                             answer_path = getattr(puzzle, f"answer_{part}_path")
                             if answer_path.is_file():
-                                expected = getattr(puzzle, "answer_" + part)
+                                expected = getattr(puzzle, part + "answer_")
                     correct = expected is not None and str(expected) == answer
                     icon = colored("✔", "green") if correct else colored("✖", "red")
                     correction = ""
@@ -417,7 +417,7 @@ def run_for(
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
+                        result = 45 * " "
                     else:
                         result = f"   {icon} part {part}: {answer}"
                     line += result
