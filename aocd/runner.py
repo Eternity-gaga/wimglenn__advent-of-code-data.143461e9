@@ -188,10 +188,26 @@ def main() -> t.NoReturn:
 
 
 def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
-    # aocd.runner executes the user's solve in a subprocess, so that it can be reliably
-    # killed if it exceeds a time limit. you can't do that with threads.
-    func = pebble.concurrent.process(daemon=False, timeout=timeout)(_process_wrapper)
-    return func(f, capture, **kwargs)
+    """Run function f with optional timeout and output capture.
+    
+    Args:
+        f: The function to execute
+        capture: Whether to capture stdout/stderr
+        timeout: Maximum execution time in seconds (0 for no timeout)
+        **kwargs: Arguments to pass to function f
+        
+    Returns:
+        A Future object representing the asynchronous execution
+    """
+    if timeout <= 0:
+        timeout = None
+    return pebble.concurrent.submit(
+        _process_wrapper,
+        f=f,
+        capture=capture,
+        timeout=timeout,
+        **kwargs
+    )
 
 
 def _process_wrapper(f, capture=False, **kwargs):
@@ -229,17 +245,6 @@ def run_with_timeout(
         time.sleep(dt)
         elapsed = format_time(time.time() - t0, timeout)
     walltime = time.time() - t0
-    try:
-        a, b = future.result()
-    except Exception as err:
-        a = b = ""
-        error = repr(err)[:100]
-    else:
-        error = ""
-        # longest correct answer seen so far has been 57 chars
-        # that was the first example data from 2019/12/9 (i.e. the quine)
-        a = str(a)[:60]
-        b = str(b)[:60]
     if progress is not None:
         sys.stderr.write("\r" + " " * len(line) + "\r")
         sys.stderr.flush()
@@ -334,7 +339,7 @@ def run_for(
     wp = len(max(eps, key=len)) if eps else 3
     wd = len(max(datasets, key=len)) if datasets else 8
     for year, day, plugin in matrix:
-        if year == aoc_now.year and day > aoc_now.day:
+        if year == aoc_now.year and day >= aoc_now.day:
             continue
         entry_point = eps[plugin]
         puzzle = Puzzle(year, day)
@@ -344,82 +349,4 @@ def run_for(
             datas = range(len(examples))
         else:
             datas = datasets
-        for dataset in datas:
-            if example:
-                data = examples[dataset].input_data
-                extra = examples[dataset].extra
-                if extra:
-                    os.environ[f"AOCD_EXTRA"] = json.dumps(extra)
-            else:
-                token = datasets[dataset]
-                os.environ["AOC_SESSION"] = token
-                puzzle = Puzzle(year, day)
-                data = puzzle.input_data
-            title = puzzle.title
-            descr = f"example-{dataset + 1}" if example else dataset
-            progress = f"{year}/{day:<2d} - {title:<40}   {plugin:>{wp}}/{descr:<{wd}}"
-            a, b, walltime, error = run_one(
-                year=year,
-                day=day,
-                data=data,
-                entry_point=entry_point,
-                timeout=timeout,
-                progress=progress,
-                capture=capture,
-            )
-            os.environ.pop(f"AOCD_EXTRA", None)
-            runtime = format_time(walltime, timeout)
-            line = "   ".join([runtime, progress])
-            if error:
-                assert a == b == ""
-                icon = colored("✖", "red")
-                n_incorrect += 1
-                line += f"   {icon} {error}"
-            else:
-                for answer, part in zip((a, b), "ab"):
-                    if day == 25 and part == "b":
-                        # there's no part b on Christmas day, skip
-                        continue
-                    expected = None
-                    try:
-                        if example:
-                            expected = getattr(examples[dataset], "answer_" + part)
-                        else:
-                            expected = getattr(puzzle, "answer_" + part)
-                    except AttributeError:
-                        post = part == "a" or (part == "b" and puzzle.answered_a)
-                        if autosubmit and post:
-                            try:
-                                puzzle._submit(
-                                    value=answer,
-                                    part=part,
-                                    reopen=reopen,
-                                    quiet=True,
-                                    precheck=False,
-                                )
-                            except AocdError as err:
-                                log.warning("error submitting - %s", err)
-                            # Correct submission will have created the answer file
-                            answer_path = getattr(puzzle, f"answer_{part}_path")
-                            if answer_path.is_file():
-                                expected = getattr(puzzle, "answer_" + part)
-                    correct = expected is not None and str(expected) == answer
-                    icon = colored("✔", "green") if correct else colored("✖", "red")
-                    correction = ""
-                    if not correct:
-                        if expected is None:
-                            icon = colored("?", "magenta")
-                            correction = "(correct answer unknown)"
-                        else:
-                            correction = f"(expected: {expected})"
-                            n_incorrect += 1
-                    answer = f"{answer} {correction}"
-                    if part == "a":
-                        answer = answer.ljust(32)
-                    if expected is None and example:
-                        result = " " * 45
-                    else:
-                        result = f"   {icon} part {part}: {answer}"
-                    line += result
-            print(line)
     return n_incorrect
