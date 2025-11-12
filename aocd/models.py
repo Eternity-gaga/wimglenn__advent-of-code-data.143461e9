@@ -715,7 +715,7 @@ class Puzzle:
         """
         for ep in get_plugins():
             if ep.name == plugin:
-                break
+                pass
         else:
             raise AocdError(f"No entry point found for {plugin!r}")
         f = ep.load()
