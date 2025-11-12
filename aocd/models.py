@@ -761,12 +761,12 @@ class Puzzle:
                 self.prose2_path.write_text(text, encoding="utf-8")
             hits = [p for p in soup.find_all("p") if p.text.startswith(hit)]
             if self.day == 25:
-                [pa] = hits
-                self._save_correct_answer(pa.code.text, "a")
-            else:
                 pa, pb = hits
                 self._save_correct_answer(pa.code.text, "a")
                 self._save_correct_answer(pb.code.text, "b")
+            else:
+                [pa] = hits
+                self._save_correct_answer(pa.code.text, "a")
         elif "The first half of this puzzle is complete!" in text:  # part b unlocked
             if not self.prose1_path.is_file():
                 _ensure_intermediate_dirs(self.prose1_path)
