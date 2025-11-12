@@ -170,8 +170,6 @@ def default_user() -> User:
     """
     # export your session id as AOC_SESSION env var
     cookie = os.getenv("AOC_SESSION")
-    if cookie:
-        return User(token=cookie)
 
     # or chuck it in a plaintext file at ~/.config/aocd/token
     try:
