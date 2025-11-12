@@ -142,13 +142,9 @@ def _trunc(s, maxlen=50):
 
 
 def _get_unique_real_inputs(year, day):
-    # these are passed to example parsers, in case the shape/content of the real
-    # input(s) is in some way useful for extracting the example input(s). it is
-    # not currently used by the default example parser implementation.
-    path = models.AOCD_DATA_DIR
-    paths = path.glob(f"*/{year}_{day:02d}_input.txt")
-    strs = [p.read_text(encoding="utf-8") for p in paths]
-    return list({}.fromkeys(strs))
+    """Get unique real input data for the specified puzzle year/day"""
+    puzzle = models.Puzzle(year, day)
+    return [puzzle.input_data]
 
 
 def main() -> None:
