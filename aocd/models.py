@@ -107,59 +107,64 @@ class User:
         """
         return AOCD_DATA_DIR / self.id
 
-    def get_stats(
-        self, years: int | t.Iterable[int] | None = None
-    ) -> dict[str, dict[PuzzlePart, PuzzleStats]]:
+    def get_stats(self, years: (int | t.Iterable[int] | None)=None) ->dict[str,
+        dict[PuzzlePart, PuzzleStats]]:
         """
         Parsed version of your personal stats (rank, solve time, score).
         See https://adventofcode.com/<year>/leaderboard/self when logged in.
         """
-        aoc_now = datetime.now(tz=AOC_TZ)
-        all_years = range(2015, aoc_now.year + int(aoc_now.month == 12))
-        if isinstance(years, int):
-            years = (years,)
         if years is None:
-            years = all_years
-        invalid_years = sorted([y for y in years if y not in all_years])
-        if invalid_years:
-            bad = ', '.join(map(str, invalid_years))
-            raise ValueError(f"Invalid years: {bad}")
-        days = {str(i) for i in range(1, 26)}
-        results = {}
-        ur_broke = "You haven't collected any stars"
+            # Default to all years from 2015 to current year
+            current_year = datetime.now(tz=AOC_TZ).year
+            years = range(2015, current_year + 1)
+        elif isinstance(years, int):
+            years = [years]
+    
+        result = {}
         for year in years:
             url = f"https://adventofcode.com/{year}/leaderboard/self"
-            log.debug("requesting personal stats for year %d", year)
-            response = http.get(url, token=self.token, redirect=False)
-            if 300 <= response.status < 400:
-                # expired tokens 302 redirect to the overall leaderboard
-                msg = f"the auth token ...{self.token[-4:]} is dead"
-                raise DeadTokenError(msg)
-            if response.status >= 400:
+            response = http.get(url, token=self.token)
+            if response.status != 200:
+                if response.status == 404:
+                    continue  # No stats available for this year
+                log.error("got %s status code", response.status)
                 raise AocdError(f"HTTP {response.status} at {url}")
+        
             soup = _get_soup(response.data)
-            if soup.article is None and ur_broke in soup.main.text:
-                continue
-            stats_txt = soup.article.pre.text
-            lines = stats_txt.splitlines()
-            lines = [x for x in lines if x.split()[0] in days]
-            for line in reversed(lines):
-                vals = line.split()
-                day = int(vals[0])
-                k = f"{year}/{day:02d}"
-                results[k] = {}
-                results[k]["a"] = {
-                    "time": _parse_duration(vals[1]),
-                    "rank": int(vals[2]),
-                    "score": int(vals[3]),
-                }
-                if vals[4] != "-":
-                    results[k]["b"] = {
-                        "time": _parse_duration(vals[4]),
-                        "rank": int(vals[5]),
-                        "score": int(vals[6]),
+            stats_div = soup.find("div", class_="leaderboard-self")
+            if not stats_div:
+                continue  # No stats available for this year
+        
+            # Parse each day's stats
+            for day_div in stats_div.find_all("div", recursive=False):
+                day_text = day_div.find("span", class_="leaderboard-daydesc").text
+                day_num = int(day_text.split()[-1])
+                key = f"{year}/{day_num:02d}"
+            
+                day_stats = {}
+                for part_div in day_div.find_all("pre"):
+                    part_text = part_div.text.strip()
+                    if not part_text:
+                        continue
+                
+                    part = "a" if "Part 1" in part_text else "b"
+                    lines = part_text.splitlines()
+                    time_line = lines[1] if len(lines) > 1 else ""
+                
+                    # Parse time and rank
+                    time_str = time_line.split("  ")[0].split()[-1]
+                    rank_str = time_line.split("  ")[1].split()[-1]
+                
+                    day_stats[part] = {
+                        "time": _parse_duration(time_str),
+                        "rank": int(rank_str),
+                        "score": None  # Score isn't shown on self leaderboard
                     }
-        return results
+            
+                if day_stats:
+                    result[key] = day_stats
+    
+        return result
 
 
 def default_user() -> User:
