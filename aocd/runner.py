@@ -334,7 +334,7 @@ def run_for(
     wp = len(max(eps, key=len)) if eps else 3
     wd = len(max(datasets, key=len)) if datasets else 8
     for year, day, plugin in matrix:
-        if year == aoc_now.year and day > aoc_now.day:
+        if year == aoc_now.year and day >= aoc_now.day:
             continue
         entry_point = eps[plugin]
         puzzle = Puzzle(year, day)
