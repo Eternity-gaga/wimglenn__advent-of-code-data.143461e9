@@ -215,8 +215,7 @@ class Puzzle:
 
     @property
     def user(self) -> User:
-        # this is a property to make it clear that it's read-only
-        return self._user
+        return self._current_user
 
     @property
     def input_data(self) -> str:
