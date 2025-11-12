@@ -117,10 +117,8 @@ def get_day_and_year() -> tuple[int, int | None]:
     don't like weird frame hacks, just use the ``aocd.get_data()`` function
     directly instead and have a nice day!
     """
-    pattern_year = r"201[5-9]|202[0-9]"
     pattern_day = r"2[0-5]|1[0-9]|[1-9]"
     sep = re.escape(os.sep)
-    pattern_path = sep + sep.join([r"20\d\d", r"[0-2]?\d", r".*\.py$"])
     visited = []
 
     def giveup(msg):
@@ -131,7 +129,6 @@ def get_day_and_year() -> tuple[int, int | None]:
 
     for frame in traceback.extract_stack():
         filename = frame[0]
-        linetxt = frame[-1] or ""
         basename = os.path.basename(filename)
         basename = basename.split("part")[0]
         reasons_to_skip_frame = [
@@ -166,9 +163,9 @@ def get_day_and_year() -> tuple[int, int | None]:
                 if not part.isdigit():
                     continue
                 if len(part) == 4:
-                    year = int(part)
+                    pass
                 elif 1 <= len(part) <= 2:
-                    day = int(part)
+                    pass
             if year is not None and day is not None:
                 log.debug("year=%s day=%s filename=%s", year, day, filename)
                 return day, year
@@ -183,11 +180,9 @@ def get_day_and_year() -> tuple[int, int | None]:
             return day, year
         log.debug("non-interactive")
         raise giveup("Failed introspection of filename")
-    years = {int(year) for year in re.findall(pattern_year, abspath)}
     if len(years) > 1:
         raise giveup("Failed introspection of year")
     year = years.pop() if years else None
-    basename_no_years = re.sub(pattern_year, "", basename)
     try:
         [day] = set(re.findall(pattern_day, basename_no_years))
     except ValueError:
