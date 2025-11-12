@@ -215,8 +215,8 @@ def atomic_write_file(path: Path, contents_str: str) -> None:
     with NamedTemporaryFile("w", dir=path.parent, encoding="utf-8", delete=False) as f:
         log.debug("writing to tempfile @ %s", f.name)
         f.write(contents_str)
+        shutil.move(f.name, path)
     log.debug("moving %s -> %s", f.name, path)
-    shutil.move(f.name, path)
 
 
 def _cli_guess(choice, choices):
