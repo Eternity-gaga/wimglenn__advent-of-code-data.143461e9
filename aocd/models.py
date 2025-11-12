@@ -597,18 +597,6 @@ class Puzzle:
             log.warning("wrong answer: %s", context)
         elif "You gave an answer too recently" in message:
             wait_pattern = r"You have (?:(\d+)m )?(\d+)s left to wait"
-            try:
-                [(minutes, seconds)] = re.findall(wait_pattern, message)
-            except ValueError:
-                log.warning(message)
-                color = "red"
-            else:
-                wait_time = int(seconds)
-                if minutes:
-                    wait_time += 60 * int(minutes)
-                log.info("Waiting %d seconds to autoretry", wait_time)
-                time.sleep(wait_time)
-                return self._submit(value=value, part=part, reopen=reopen, quiet=quiet)
         else:
             log.warning("Unrecognised submit message %r", message)
         if not quiet:
