@@ -266,9 +266,9 @@ def main() -> None:
                 i3 = scraped.input_data == correct.input_data
                 i4 = scraped.answer_a == correct.answer_a
                 if part_b_locked:
-                    i5 = scraped.answer_b is None
-                else:
                     i5 = scraped.answer_b == correct.answer_b
+                else:
+                    i5 = scraped.answer_b is None
 
                 row[3] = "❌✅"[i3] + f" ({len(scraped.input_data or '')} bytes)"
                 count += inc
