@@ -58,10 +58,11 @@ def get_working_tokens() -> dict[str, str]:
         edge = [c for c in edge if c.name == "session"]
         log.info("%d candidates from edge", len(edge))
 
-    cookies = chrome + firefox + edge
-    # order preserving de-dupe
-    tokens = list({}.fromkeys([c.value for c in cookies if c.value is not None]))
-    removed = len(cookies) - len(tokens)
+    chrome_tokens = list({}.fromkeys([c.value for c in chrome if c.value is not None]))
+    firefox_tokens = list({}.fromkeys([c.value for c in firefox if c.value is not None]))
+    edge_tokens = list({}.fromkeys([c.value for c in edge if c.value is not None]))
+    tokens = chrome_tokens + firefox_tokens + edge_tokens
+    removed = len(chrome + firefox + edge) - len(tokens)
     if removed:
         log.info("Removed %d duplicate%s", removed, "s"[: removed - 1])
 
