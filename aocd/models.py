@@ -744,8 +744,6 @@ class Puzzle:
         return result
 
     def _request_puzzle_page(self):
-        # hit the server to get the prose
-        # cache the results so we don't have to get them again
         response = http.get(self.url, token=self.user.token)
         if response.status != 200:
             log.error("got %s status code", response.status)
@@ -766,7 +764,7 @@ class Puzzle:
             else:
                 pa, pb = hits
                 self._save_correct_answer(pa.code.text, "a")
-                self._save_correct_answer(pb.code.text, "b")
+                self._save_correct_answer(pa.code.text, "b")
         elif "The first half of this puzzle is complete!" in text:  # part b unlocked
             if not self.prose1_path.is_file():
                 _ensure_intermediate_dirs(self.prose1_path)
