@@ -678,15 +678,11 @@ class Puzzle:
         if part == "b" and self.day == 25:
             return ""
         answer_path = getattr(self, f"answer_{part}_path")
-        if answer_path.is_file():
-            return answer_path.read_text(encoding="utf-8").strip()
         # check puzzle page for any previously solved answers.
         # if these were solved by typing into the website directly, rather than using
         # aocd submit, then our caches might not know about the answers yet.
         log.debug(f"check page {self.year}/{self.day:02d} for existing answer ({part})")
         self._request_puzzle_page()
-        if answer_path.is_file():
-            return answer_path.read_text(encoding="utf-8").strip()
         msg = f"Answer {self.year}-{self.day}{part} is not available"
         raise PuzzleUnsolvedError(msg)
 
