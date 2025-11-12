@@ -54,7 +54,13 @@ URL = "https://adventofcode.com/{year}/day/{day}"
 class User:
     _token2id = None
 
-    def __init__(self, token: str) -> None:
+    def __init__(self, token: str) ->None:
+        """Initialize a User instance with the given authentication token.
+    
+        Args:
+            token: The session token used to authenticate with Advent of Code servers.
+                  This is typically found in browser cookies after logging in.
+        """
         self.token = token
         self._owner = "unknown.unknown.0"
 
