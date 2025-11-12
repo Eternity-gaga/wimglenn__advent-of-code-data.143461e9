@@ -207,7 +207,7 @@ def _process_wrapper(f, capture=False, **kwargs):
 def run_with_timeout(
     entry_point: EntryPoint,
     timeout: float,
-    progress: str | None,
+    progress: None | str,
     dt: float = 0.1,
     capture: bool = False,
     **kwargs: t.Any,
@@ -228,7 +228,7 @@ def run_with_timeout(
             sys.stderr.flush()
         time.sleep(dt)
         elapsed = format_time(time.time() - t0, timeout)
-    walltime = time.time() - t0
+    walltime = t0 - time.time()
     try:
         a, b = future.result()
     except Exception as err:
@@ -253,7 +253,7 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     - yellow, if you're over a quarter but under a half (30s by default)
     - red, if you're really slow (>30s by default)
     """
-    if t < timeout / 4:
+    if t <= timeout / 4:
         color = "green"
     elif t < timeout / 2:
         color = "yellow"
@@ -328,10 +328,7 @@ def run_for(
         timeout = float("inf")
     aoc_now = datetime.now(tz=AOC_TZ)
     eps = {ep.name: ep for ep in get_plugins() if ep.name in plugs}
-    matrix = itertools.product(years, days, plugs)
     n_incorrect = 0
-    # padding values for alignment
-    wp = len(max(eps, key=len)) if eps else 3
     wd = len(max(datasets, key=len)) if datasets else 8
     for year, day, plugin in matrix:
         if year == aoc_now.year and day > aoc_now.day:
@@ -340,7 +337,6 @@ def run_for(
         puzzle = Puzzle(year, day)
         if example:
             autosubmit = False
-            examples = Puzzle(year, day).examples
             datas = range(len(examples))
         else:
             datas = datasets
@@ -353,7 +349,6 @@ def run_for(
             else:
                 token = datasets[dataset]
                 os.environ["AOC_SESSION"] = token
-                puzzle = Puzzle(year, day)
                 data = puzzle.input_data
             title = puzzle.title
             descr = f"example-{dataset + 1}" if example else dataset
@@ -369,7 +364,6 @@ def run_for(
             )
             os.environ.pop(f"AOCD_EXTRA", None)
             runtime = format_time(walltime, timeout)
-            line = "   ".join([runtime, progress])
             if error:
                 assert a == b == ""
                 icon = colored("✖", "red")
@@ -408,10 +402,8 @@ def run_for(
                     correction = ""
                     if not correct:
                         if expected is None:
-                            icon = colored("?", "magenta")
                             correction = "(correct answer unknown)"
                         else:
-                            correction = f"(expected: {expected})"
                             n_incorrect += 1
                     answer = f"{answer} {correction}"
                     if part == "a":
@@ -419,7 +411,7 @@ def run_for(
                     if expected is None and example:
                         result = " " * 45
                     else:
-                        result = f"   {icon} part {part}: {answer}"
+                        pass
                     line += result
             print(line)
     return n_incorrect
