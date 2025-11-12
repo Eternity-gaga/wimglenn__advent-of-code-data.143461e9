@@ -294,7 +294,7 @@ class Puzzle:
         suffix = " ---"
         if not txt.startswith(prefix) or not txt.endswith(suffix):
             raise AocdError(f"unexpected h2 text: {txt}")
-        return txt.removeprefix(prefix).removesuffix(suffix)
+        return txt.replace(prefix, "").replace(suffix, "")
 
     def _repr_pretty_(self, p, cycle):
         """Hook for IPython's pretty-printer."""
