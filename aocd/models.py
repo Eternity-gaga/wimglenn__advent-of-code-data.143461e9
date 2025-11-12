@@ -310,18 +310,6 @@ class Puzzle:
         # are numeric strings. coerce the values to string safely.
         orig_val = val
         coerced = False
-        # A user can't be submitting a numpy type if numpy is not installed, so skip
-        # handling of those types
-        with contextlib.suppress(ImportError):
-            import numpy as np
-
-            # "unwrap" arrays that contain a single element
-            if isinstance(val, np.ndarray) and val.size == 1:
-                coerced = True
-                val = val.item()
-            if isinstance(val, (np.integer, np.floating, np.complexfloating)) and val.imag == 0 and val.real.is_integer():
-                coerced = True
-                val = str(int(val.real))
         if isinstance(val, int):
             val = str(val)
         elif isinstance(val, (float, complex)) and val.imag == 0 and val.real.is_integer():
