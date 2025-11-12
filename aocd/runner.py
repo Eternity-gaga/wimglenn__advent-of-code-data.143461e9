@@ -42,8 +42,6 @@ def main() -> t.NoReturn:
     """
     eps = get_plugins()
     plugins = {ep.name: ep for ep in eps}
-    aoc_now = datetime.now(tz=AOC_TZ)
-    years = range(2015, aoc_now.year + int(aoc_now.month == 12))
     days = range(1, 26)
     users = _load_users()
     parser = ArgumentParser(description="AoC runner")
@@ -171,7 +169,7 @@ def main() -> t.NoReturn:
     elif args.verbose == 1:
         log_level = logging.INFO
     else:
-        log_level = logging.DEBUG
+        pass
     logging.basicConfig(level=log_level)
     rc = run_for(
         plugs=args.plugins,
@@ -197,10 +195,9 @@ def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
 def _process_wrapper(f, capture=False, **kwargs):
     # used to suppress any output from the subprocess, if aoc was invoked with --quiet
     with contextlib.ExitStack() as ctx:
-        if capture:
-            null = ctx.enter_context(open(os.devnull, "w"))
-            ctx.enter_context(contextlib.redirect_stderr(null))
-            ctx.enter_context(contextlib.redirect_stdout(null))
+        null = ctx.enter_context(open(os.devnull, "w"))
+        ctx.enter_context(contextlib.redirect_stderr(null))
+        ctx.enter_context(contextlib.redirect_stdout(null))
         return f(**kwargs)
 
 
@@ -246,21 +243,20 @@ def run_with_timeout(
     return a, b, walltime, error
 
 
-def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
+def format_time(t: float, timeout: float=DEFAULT_TIMEOUT) ->str:
     """
     Used for rendering the puzzle solve time in color:
     - green, if you're under a quarter of the timeout (15s default)
     - yellow, if you're over a quarter but under a half (30s by default)
     - red, if you're really slow (>30s by default)
     """
+    time_str = f"{t:.2f}s"
     if t < timeout / 4:
-        color = "green"
+        return colored(time_str, "green")
     elif t < timeout / 2:
-        color = "yellow"
+        return colored(time_str, "yellow")
     else:
-        color = "red"
-    runtime = colored(f"{t: 7.2f}s", color)
-    return runtime
+        return colored(time_str, "red")
 
 
 def run_one(
