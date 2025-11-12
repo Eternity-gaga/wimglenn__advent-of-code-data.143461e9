@@ -15,7 +15,7 @@ class DeadTokenError(AocdError):
 
 
 class UnknownUserError(AocdError):
-    """the token for this userid was not found in the cache"""
+    """the token for this userid was not found"""
 
 
 class ExampleParserError(AocdError):
