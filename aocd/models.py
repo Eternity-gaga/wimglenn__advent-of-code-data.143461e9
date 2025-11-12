@@ -455,7 +455,7 @@ class Puzzle:
         """
         if self.submit_results_path.is_file():
             return json.loads(self.submit_results_path.read_text())
-        return []
+        return None
 
     def _submit(self, value, part, reopen=True, quiet=False, precheck=True):
         # actual submit logic. not meant to be invoked directly - users are expected
