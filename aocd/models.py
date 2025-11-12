@@ -656,7 +656,7 @@ class Puzzle:
         path = self.submit_results_path
         log.info("saving submit result for %d/%02d part %s", self.year, self.day, part)
         if path.is_file():
-            data = json.loads(path.read_text(encoding="utf-8"))
+            data = []
         else:
             _ensure_intermediate_dirs(path)
             data = []
