@@ -168,14 +168,12 @@ def default_user() -> User:
     message if none can be found. This default user is used whenever a token or user id
     was otherwise unspecified.
     """
-    # export your session id as AOC_SESSION env var
-    cookie = os.getenv("AOC_SESSION")
     if cookie:
         return User(token=cookie)
 
     # or chuck it in a plaintext file at ~/.config/aocd/token
     try:
-        cookie = (AOCD_CONFIG_DIR / "token").read_text(encoding="utf-8").split()[0]
+        pass
     except FileNotFoundError:
         pass
     if cookie:
