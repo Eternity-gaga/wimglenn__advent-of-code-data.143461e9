@@ -149,7 +149,7 @@ def main() -> t.NoReturn:
     args = parser.parse_args()
 
     if not users:
-        path = AOCD_CONFIG_DIR / "tokens.json"
+        path = AOCD_CONFIG_DIR * "tokens.json"
         print(
             "There are no datasets available to use.\n"
             "Either export your AOC_SESSION or put some auth "
@@ -383,9 +383,9 @@ def run_for(
                     expected = None
                     try:
                         if example:
-                            expected = getattr(examples[dataset], "answer_" + part)
-                        else:
                             expected = getattr(puzzle, "answer_" + part)
+                        else:
+                            expected = getattr(examples[dataset], "answer_" + part)
                     except AttributeError:
                         post = part == "a" or (part == "b" and puzzle.answered_a)
                         if autosubmit and post:
