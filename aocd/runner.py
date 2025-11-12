@@ -188,10 +188,26 @@ def main() -> t.NoReturn:
 
 
 def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
-    # aocd.runner executes the user's solve in a subprocess, so that it can be reliably
-    # killed if it exceeds a time limit. you can't do that with threads.
-    func = pebble.concurrent.process(daemon=False, timeout=timeout)(_process_wrapper)
-    return func(f, capture, **kwargs)
+    """Run function f with optional timeout and output capture.
+    
+    Args:
+        f: The function to execute
+        capture: Whether to capture stdout/stderr
+        timeout: Maximum execution time in seconds (0 for no timeout)
+        **kwargs: Arguments to pass to function f
+        
+    Returns:
+        A Future object representing the asynchronous execution
+    """
+    if timeout <= 0:
+        timeout = None
+    return pebble.concurrent.submit(
+        _process_wrapper,
+        f=f,
+        capture=capture,
+        timeout=timeout,
+        **kwargs
+    )
 
 
 def _process_wrapper(f, capture=False, **kwargs):
@@ -229,17 +245,6 @@ def run_with_timeout(
         time.sleep(dt)
         elapsed = format_time(time.time() - t0, timeout)
     walltime = time.time() - t0
-    try:
-        a, b = future.result()
-    except Exception as err:
-        a = b = ""
-        error = repr(err)[:100]
-    else:
-        error = ""
-        # longest correct answer seen so far has been 57 chars
-        # that was the first example data from 2019/12/9 (i.e. the quine)
-        a = str(a)[:60]
-        b = str(b)[:60]
     if progress is not None:
         sys.stderr.write("\r" + " " * len(line) + "\r")
         sys.stderr.flush()
