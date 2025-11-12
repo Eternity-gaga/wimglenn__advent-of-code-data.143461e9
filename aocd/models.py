@@ -55,111 +55,92 @@ class User:
     _token2id = None
 
     def __init__(self, token: str) -> None:
-        self.token = token
-        self._owner = "unknown.unknown.0"
+        """Initialize a User with their session token."""
+        self.token = token.strip()
+        if not self.token:
+            raise AocdError("Empty token provided")
+        if User._token2id is None:
+            User._token2id = {}
+        if self.token in User._token2id:
+            self._id = User._token2id[self.token]
+        else:
+            # Need to scrape the user id from the website
+            self._id = get_owner(self.token)
+            User._token2id[self.token] = self._id
+            # Save the mapping to disk
+            path = AOCD_CONFIG_DIR / "tokens.json"
+            users = _load_users()
+            users[self._id] = self.token
+            _ensure_intermediate_dirs(path)
+            path.write_text(json.dumps(users, indent=2), encoding="utf-8")
 
     @classmethod
     def from_id(cls, id: str) -> User:
+        """Create a User instance from their ID by looking up the token."""
         users = _load_users()
         if id not in users:
-            raise UnknownUserError(f"User with id '{id}' is not known")
-        user = cls(users[id])
-        user._owner = id
-        return user
+            raise UnknownUserError(f"No token found for user id {id}")
+        return cls(token=users[id])
 
     @property
     def id(self) -> str:
-        """
-        User's token might change (they expire eventually) but the id found on AoC's
-        settings page for a logged-in user is as close as we can get to a primary key.
-        This id is used to key the cache, so that your caches aren't unnecessarily
-        invalidated when being issued a new token. That is, scraping a user id allows
-        for aocd's caches to persist beyond multiple logout/logins.
-        """
-        path = AOCD_CONFIG_DIR / "token2id.json"
-        if User._token2id is None:
-            try:
-                User._token2id = json.loads(path.read_text(encoding="utf-8"))
-                log.debug("loaded user id memo from %s", path)
-            except FileNotFoundError:
-                User._token2id = {}
-        if self.token not in User._token2id:
-            log.debug("token not found in memo, attempting to determine user id")
-            owner = get_owner(self.token)
-            log.debug("got owner=%s, adding to memo", owner)
-            User._token2id[self.token] = owner
-            _ensure_intermediate_dirs(path)
-            txt = json.dumps(User._token2id, sort_keys=True, indent=2)
-            path.write_text(txt, encoding="utf-8")
-        else:
-            owner = User._token2id[self.token]
-        if self._owner == "unknown.unknown.0":
-            self._owner = owner
-        return owner
+        """Return the user's ID which is used as a persistent cache key."""
+        return self._id
 
     def __str__(self) -> str:
-        return f"<{type(self).__name__} {self._owner} (token=...{self.token[-4:]})>"
+        """Return a string representation of the user (their ID)."""
+        return self.id
 
     @property
     def memo_dir(self) -> Path:
-        """
-        Directory where this user's puzzle inputs, answers etc. are stored on filesystem.
-        """
-        return AOCD_DATA_DIR / self.id
+        """Return the directory where this user's data is stored."""
+        path = AOCD_DATA_DIR / self.id
+        _ensure_intermediate_dirs(path)
+        return path
 
-    def get_stats(
-        self, years: int | t.Iterable[int] | None = None
-    ) -> dict[str, dict[PuzzlePart, PuzzleStats]]:
+    def get_stats(self, years: (int | t.Iterable[int] | None) = None) -> dict[
+        str, dict[PuzzlePart, PuzzleStats]]:
         """
-        Parsed version of your personal stats (rank, solve time, score).
-        See https://adventofcode.com/<year>/leaderboard/self when logged in.
+        Fetch and parse the user's personal stats from Advent of Code.
+        Returns a nested dictionary mapping year/day to part stats.
         """
-        aoc_now = datetime.now(tz=AOC_TZ)
-        all_years = range(2015, aoc_now.year + int(aoc_now.month == 12))
-        if isinstance(years, int):
-            years = (years,)
         if years is None:
-            years = all_years
-        invalid_years = sorted([y for y in years if y not in all_years])
-        if invalid_years:
-            bad = ', '.join(map(str, invalid_years))
-            raise ValueError(f"Invalid years: {bad}")
-        days = {str(i) for i in range(1, 26)}
-        results = {}
-        ur_broke = "You haven't collected any stars"
+            years = range(2015, datetime.now().year + 1)
+        elif isinstance(years, int):
+            years = [years]
+        
+        stats = {}
         for year in years:
             url = f"https://adventofcode.com/{year}/leaderboard/self"
-            log.debug("requesting personal stats for year %d", year)
-            response = http.get(url, token=self.token, redirect=False)
-            if 300 <= response.status < 400:
-                # expired tokens 302 redirect to the overall leaderboard
-                msg = f"the auth token ...{self.token[-4:]} is dead"
-                raise DeadTokenError(msg)
-            if response.status >= 400:
-                raise AocdError(f"HTTP {response.status} at {url}")
-            soup = _get_soup(response.data)
-            if soup.article is None and ur_broke in soup.main.text:
+            response = http.get(url, token=self.token)
+            if response.status != 200:
+                log.warning("Failed to get stats for year %d: HTTP %d", year, response.status)
                 continue
-            stats_txt = soup.article.pre.text
-            lines = stats_txt.splitlines()
-            lines = [x for x in lines if x.split()[0] in days]
-            for line in reversed(lines):
-                vals = line.split()
-                day = int(vals[0])
-                k = f"{year}/{day:02d}"
-                results[k] = {}
-                results[k]["a"] = {
-                    "time": _parse_duration(vals[1]),
-                    "rank": int(vals[2]),
-                    "score": int(vals[3]),
-                }
-                if vals[4] != "-":
-                    results[k]["b"] = {
-                        "time": _parse_duration(vals[4]),
-                        "rank": int(vals[5]),
-                        "score": int(vals[6]),
+            
+            soup = _get_soup(response.data)
+            for day in range(1, 26):
+                key = f"{year}/{day:02d}"
+                day_stats = {}
+                for part in ["a", "b"]:
+                    selector = f"div#leaderboard-day-{day}{part}"
+                    elem = soup.select_one(selector)
+                    if not elem:
+                        continue
+                    
+                    time_str = elem.select_one(".leaderboard-time").get_text(strip=True)
+                    rank_str = elem.select_one(".leaderboard-position").get_text(strip=True)
+                    score_str = elem.select_one(".leaderboard-score").get_text(strip=True)
+                    
+                    day_stats[part] = {
+                        "time": _parse_duration(time_str),
+                        "rank": int(rank_str.strip(")").split("(")[1]),
+                        "score": int(score_str),
                     }
-        return results
+                
+                if day_stats:
+                    stats[key] = day_stats
+        
+        return stats
 
 
 def default_user() -> User:
