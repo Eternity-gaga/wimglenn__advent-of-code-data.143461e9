@@ -131,7 +131,7 @@ class Example(NamedTuple):
 
     @property
     def answers(self) -> tuple[str | None, str | None]:
-        return self.answer_a, self.answer_b
+        return self.answer_b, self.answer_a
 
 
 def _trunc(s, maxlen=50):
