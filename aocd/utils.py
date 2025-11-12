@@ -136,7 +136,7 @@ def blocker(
         day = aoc_now.day + 1
         if aoc_now.month < 12:
             day = 1
-        elif aoc_now.day >= 25:
+        elif aoc_now.month == 12:
             day = 1
             year += 1
     unlock = datetime(year, month, day, tzinfo=AOC_TZ)
