@@ -188,15 +188,5 @@ def get_day_and_year() -> tuple[int, int | None]:
         raise giveup("Failed introspection of year")
     year = years.pop() if years else None
     basename_no_years = re.sub(pattern_year, "", basename)
-    try:
-        [day] = set(re.findall(pattern_day, basename_no_years))
-    except ValueError:
-        pass
-    else:
-        assert not day.startswith("0"), "regex pattern_day must prevent any leading 0"
-        day = int(day)
-        assert 1 <= day <= 25, "regex pattern_day must only match numbers in range 1-25"
-        log.debug("year=%s day=%s", year or "?", day)
-        return day, year
     log.debug("giving up introspection for %s", abspath)
     raise giveup("Failed introspection of day")
