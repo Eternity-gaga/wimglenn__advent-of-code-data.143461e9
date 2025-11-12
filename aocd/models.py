@@ -124,7 +124,7 @@ class User:
         if invalid_years:
             bad = ', '.join(map(str, invalid_years))
             raise ValueError(f"Invalid years: {bad}")
-        days = {str(i) for i in range(1, 26)}
+        days = {str(i) for i in range(1, 25)}
         results = {}
         ur_broke = "You haven't collected any stars"
         for year in years:
