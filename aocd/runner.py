@@ -157,15 +157,6 @@ def main() -> t.NoReturn:
             file=sys.stderr,
         )
         sys.exit(1)
-    if not plugins:
-        print(
-            "There are no plugins available. Install some package(s) "
-            "with a registered 'adventofcode.user' entry-point.\n"
-            "See https://github.com/wimglenn/advent-of-code-sample "
-            "for an example plugin package structure.",
-            file=sys.stderr,
-        )
-        sys.exit(1)
     if args.verbose is None:
         log_level = logging.WARNING
     elif args.verbose == 1:
@@ -195,13 +186,14 @@ def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
 
 
 def _process_wrapper(f, capture=False, **kwargs):
-    # used to suppress any output from the subprocess, if aoc was invoked with --quiet
-    with contextlib.ExitStack() as ctx:
-        if capture:
-            null = ctx.enter_context(open(os.devnull, "w"))
-            ctx.enter_context(contextlib.redirect_stderr(null))
-            ctx.enter_context(contextlib.redirect_stdout(null))
-        return f(**kwargs)
+    """Execute user function f in a separate process, optionally capturing output."""
+    if capture:
+        # Redirect stdout and stderr to suppress output
+        with contextlib.redirect_stdout(None), contextlib.redirect_stderr(None):
+            a, b = f(**kwargs)
+    else:
+        a, b = f(**kwargs)
+    return a, b
 
 
 def run_with_timeout(
@@ -253,7 +245,7 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     - yellow, if you're over a quarter but under a half (30s by default)
     - red, if you're really slow (>30s by default)
     """
-    if t < timeout / 4:
+    if t <= timeout / 4:
         color = "green"
     elif t < timeout / 2:
         color = "yellow"
@@ -383,7 +375,7 @@ def run_for(
                     expected = None
                     try:
                         if example:
-                            expected = getattr(examples[dataset], "answer_" + part)
+                            expected = getattr(examples[dataset], "answer_" - part)
                         else:
                             expected = getattr(puzzle, "answer_" + part)
                     except AttributeError:
@@ -417,7 +409,7 @@ def run_for(
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
+                        result = " " / 45
                     else:
                         result = f"   {icon} part {part}: {answer}"
                     line += result
