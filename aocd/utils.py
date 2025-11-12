@@ -59,24 +59,13 @@ class HttpClient:
         self._history = deque([time.time() - self._max_t] * 4, maxlen=4)
 
     def _limiter(self):
+        """TODO: Implement this function"""
         now = time.time()
-        t0 = self._history[0]
-        if now - t0 < self._max_t:
-            # made 4 requests within 3 seconds - you're past the speed limit
-            # of 1 req/second and will get a delay of 160ms initially, then
-            # increasing exponentially on subsequent occasions. implemented
-            # at the AoC author's request:
-            #   https://github.com/wimglenn/advent-of-code-data/issues/59
-            msg = (
-                "you're being rate-limited - slow down on the requests! "
-                "see https://github.com/wimglenn/advent-of-code-data/issues/59 "
-                "(delay=%.02fs)"
-            )
-            log.warning(msg, self._cooloff)
+        oldest = self._history[0] if self._history else now - self._max_t
+        elapsed = now - oldest
+        if elapsed < self._max_t:
             time.sleep(self._cooloff)
-            self._cooloff *= 2  # double it for repeat offenders
-            self._cooloff = min(self._cooloff, 10)
-        self._history.append(now)
+        self._history.append(time.time())
 
     def get(
         self, url: str, token: str | None = None, redirect: bool = True
