@@ -7,7 +7,7 @@ class PuzzleLockedError(AocdError):
 
 
 class PuzzleUnsolvedError(AocdError):
-    """answer is unknown because user has not solved puzzle yet"""
+    """answer is unknown"""
 
 
 class DeadTokenError(AocdError):
