@@ -651,24 +651,18 @@ class Puzzle:
         path.write_text(txt, encoding="utf-8")
 
     def _save_submit_result(self, value, part, message, when):
-        # cache all submission results made by aocd. see the docstring of the
-        # submit_results property for the reasons why.
-        path = self.submit_results_path
-        log.info("saving submit result for %d/%02d part %s", self.year, self.day, part)
-        if path.is_file():
-            data = json.loads(path.read_text(encoding="utf-8"))
-        else:
-            _ensure_intermediate_dirs(path)
-            data = []
-        data.append(
-            {
-                "part": part,
-                "value": value,
-                "when": when,
-                "message": message,
-            }
-        )
-        path.write_text(json.dumps(data, indent=2))
+        """Save the result of a puzzle submission to the cache file."""
+        results = self.submit_results
+        result = {
+            "value": value,
+            "part": part,
+            "message": message,
+            "when": when,
+        }
+        results.append(result)
+        _ensure_intermediate_dirs(self.submit_results_path)
+        txt = json.dumps(results, indent=2, sort_keys=True)
+        atomic_write_file(self.submit_results_path, txt)
 
     def _get_answer(self, part):
         """
