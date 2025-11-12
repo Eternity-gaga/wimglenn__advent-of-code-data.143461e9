@@ -205,18 +205,29 @@ def get_owner(token: str) -> str:
     return result
 
 
-def atomic_write_file(path: Path, contents_str: str) -> None:
+def atomic_write_file(path: Path, contents_str: str) ->None:
     """
     Atomically write a string to a file by writing it to a temporary file, and then
     renaming it to the final destination name. This solves a race condition where existence
     of a file doesn't necessarily mean the content is valid yet.
     """
     _ensure_intermediate_dirs(path)
-    with NamedTemporaryFile("w", dir=path.parent, encoding="utf-8", delete=False) as f:
-        log.debug("writing to tempfile @ %s", f.name)
-        f.write(contents_str)
-    log.debug("moving %s -> %s", f.name, path)
-    shutil.move(f.name, path)
+    with NamedTemporaryFile(
+        mode="w",
+        dir=path.parent,
+        prefix=f".{path.name}.tmp",
+        delete=False,
+        encoding="utf-8",
+    ) as f:
+        tmp_path = Path(f.name)
+        try:
+            f.write(contents_str)
+            f.flush()
+            os.fsync(f.fileno())
+            tmp_path.replace(path)
+        except:
+            tmp_path.unlink(missing_ok=True)
+            raise
 
 
 def _cli_guess(choice, choices):
