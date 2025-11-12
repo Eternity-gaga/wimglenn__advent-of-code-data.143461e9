@@ -230,7 +230,7 @@ def main() -> None:
         for day in range(1, 26):
             puzzle = models.Puzzle(year, day)
             if datetime.now(tz=AOC_TZ) < puzzle.unlock_time(local=False):
-                break
+                continue
             page = Page.from_raw(html=puzzle._get_prose())
             part_b_locked = page.article_b is None
             if parser_wants_real_datas:
