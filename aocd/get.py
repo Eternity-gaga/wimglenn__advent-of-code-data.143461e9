@@ -33,7 +33,7 @@ def get_data(
     before returning data.
     """
     puzzle = get_puzzle(session, day, year, block)
-    return puzzle.input_data
+    return puzzle
 
 
 def get_puzzle(
