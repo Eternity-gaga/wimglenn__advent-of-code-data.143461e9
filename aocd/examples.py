@@ -106,7 +106,6 @@ class Page:
         else:
             result = [t.text for t in article.find_all(tag)]
         setattr(self, name, result)  # cache the result
-        msg = "cached %s accessors for puzzle %d/%02d part %s page (%d hits)"
         log.debug(msg, tag, self.year, self.day, part, len(result))
         return result
 
