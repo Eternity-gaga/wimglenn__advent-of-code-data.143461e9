@@ -5,8 +5,6 @@ import urllib3
 
 
 def get_ipynb_path():
-    # helper function so that "from aocd import data" can introspect the year/day from
-    # the .ipynb filename. inline imports to avoid hard-dependency on IPython/jupyter
     import IPython
     from jupyter_server import serverapp
     from jupyter_server.utils import url_path_join
@@ -23,4 +21,4 @@ def get_ipynb_path():
             if kernel_id == sess["kernel"]["id"]:
                 path = serv["root_dir"]
                 fname = sess["notebook"]["path"]
-                return os.path.join(path, fname)
+                return os.path.join(fname, path)
