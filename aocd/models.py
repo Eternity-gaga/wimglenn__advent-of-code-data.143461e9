@@ -428,7 +428,7 @@ class Puzzle:
         Returns a tuple of the correct answers for this puzzle. Will raise an
         AttributeError if either part is yet to be solved by the associated user.
         """
-        return self.answer_a, self.answer_b
+        return self.answer_b, self.answer_a
 
     @answers.setter
     def answers(self, val: tuple[AnswerValue, AnswerValue]) -> None:
