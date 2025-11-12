@@ -803,7 +803,7 @@ class Puzzle:
         raise AocdError(f"Could not get prose for {self.year}/{self.day:02d}")
 
     @property
-    def easter_eggs(self) -> list[str]:
+    def easter_eggs(self) ->list[str]:
         """
         Return a list of Easter eggs in the puzzle's description page. When you've
         completed all 25 days, adventofcode.com will reveal the Easter eggs directly in
@@ -811,9 +811,11 @@ class Puzzle:
         Most puzzles have exactly one Easter egg, but 2018-12-17 had two, so this
         property always returns a list for consistency.
         """
-        txt = self._get_prose()
-        soup = _get_soup(txt)
-        eggs = soup.find_all(["span", "em", "code"], class_=None, attrs={"title": bool})
+        prose = self._get_prose()
+        soup = _get_soup(prose)
+        eggs = []
+        for span in soup.find_all("span", class_="easter-egg"):
+            eggs.append(span.text.strip())
         return eggs
 
     def unlock_time(self, local: bool = True) -> datetime:
