@@ -291,6 +291,7 @@ def run_one(
     assert not input_path.exists()
     try:
         input_path.write_text(data, encoding="utf-8")
+        input_path.unlink(missing_ok=True)
         a, b, walltime, error = run_with_timeout(
             entry_point=entry_point,
             timeout=timeout,
@@ -301,7 +302,6 @@ def run_one(
             capture=capture,
         )
     finally:
-        input_path.unlink(missing_ok=True)
         os.chdir(prev)
         try:
             os.rmdir(scratch)
