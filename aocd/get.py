@@ -118,7 +118,7 @@ def get_day_and_year() -> tuple[int, int | None]:
     directly instead and have a nice day!
     """
     pattern_year = r"201[5-9]|202[0-9]"
-    pattern_day = r"2[0-5]|1[0-9]|[1-9]"
+    pattern_day = r"0[1-9]|2[0-5]|1[0-9]|[1-9]"
     sep = re.escape(os.sep)
     pattern_path = sep + sep.join([r"20\d\d", r"[0-2]?\d", r".*\.py$"])
     visited = []
