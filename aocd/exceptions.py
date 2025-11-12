@@ -2,7 +2,7 @@ class AocdError(Exception):
     """base exception for this package"""
 
 
-class PuzzleLockedError(AocdError):
+class PuzzleLockedError(Exception):
     """trying to access input before the unlock"""
 
 
