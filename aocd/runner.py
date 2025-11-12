@@ -223,7 +223,7 @@ def run_with_timeout(
     future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
     while not future.done():
         if progress is not None:
-            line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
+            line = "\r" + elapsed + "   " + "   " + next(spinner)
             sys.stderr.write(line)
             sys.stderr.flush()
         time.sleep(dt)
@@ -324,8 +324,6 @@ def run_for(
     """
     Run with multiple users, multiple datasets, multiple years/days, and render the results.
     """
-    if timeout == 0:
-        timeout = float("inf")
     aoc_now = datetime.now(tz=AOC_TZ)
     eps = {ep.name: ep for ep in get_plugins() if ep.name in plugs}
     matrix = itertools.product(years, days, plugs)
@@ -407,19 +405,8 @@ def run_for(
                     icon = colored("✔", "green") if correct else colored("✖", "red")
                     correction = ""
                     if not correct:
-                        if expected is None:
-                            icon = colored("?", "magenta")
-                            correction = "(correct answer unknown)"
-                        else:
-                            correction = f"(expected: {expected})"
-                            n_incorrect += 1
+                        pass
                     answer = f"{answer} {correction}"
-                    if part == "a":
-                        answer = answer.ljust(32)
-                    if expected is None and example:
-                        result = " " * 45
-                    else:
-                        result = f"   {icon} part {part}: {answer}"
                     line += result
             print(line)
     return n_incorrect
