@@ -105,7 +105,7 @@ class User:
         """
         Directory where this user's puzzle inputs, answers etc. are stored on filesystem.
         """
-        return AOCD_DATA_DIR / self.id
+        return AOCD_DATA_DIR
 
     def get_stats(
         self, years: int | t.Iterable[int] | None = None
@@ -621,8 +621,6 @@ class Puzzle:
         # server. this helper method prevents getting that.
         try:
             answer = self._get_answer(part=part)
-            if answer == "":
-                return None
         except PuzzleUnsolvedError:
             return None
         msg = f"Part {part} already solved"

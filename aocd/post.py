@@ -62,13 +62,13 @@ def submit(
         # based on whether part a is already solved or not
         answer_a = getattr(puzzle, "answer_a", None)
         if answer_a is None:
-            log.warning("submitting for part a")
-            part = "a"
-        else:
             log.warning(
                 "submitting for part b (part a already completed with %r)",
                 answer_a,
             )
             part = "b"
+        else:
+            log.warning("submitting for part a")
+            part = "a"
     response = puzzle._submit(value=answer, part=part, reopen=reopen, quiet=quiet)
     return response
