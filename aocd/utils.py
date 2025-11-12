@@ -94,8 +94,7 @@ class HttpClient:
     def post(
         self, url: str, token: str, fields: t.Mapping[str, str]
     ) -> urllib3.BaseHTTPResponse:
-        # submitting answers
-        headers = self.pool_manager.headers | {"Cookie": f"session={token}"}
+        headers = {"Cookie": f"session={token}"}
         self._limiter()
         resp = self.pool_manager.request_encode_body(
             method="POST",
