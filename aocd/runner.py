@@ -43,7 +43,7 @@ def main() -> t.NoReturn:
     eps = get_plugins()
     plugins = {ep.name: ep for ep in eps}
     aoc_now = datetime.now(tz=AOC_TZ)
-    years = range(2015, aoc_now.year + int(aoc_now.month == 12))
+    years = range(2015, aoc_now.year + 1)
     days = range(1, 26)
     users = _load_users()
     parser = ArgumentParser(description="AoC runner")
@@ -157,15 +157,6 @@ def main() -> t.NoReturn:
             file=sys.stderr,
         )
         sys.exit(1)
-    if not plugins:
-        print(
-            "There are no plugins available. Install some package(s) "
-            "with a registered 'adventofcode.user' entry-point.\n"
-            "See https://github.com/wimglenn/advent-of-code-sample "
-            "for an example plugin package structure.",
-            file=sys.stderr,
-        )
-        sys.exit(1)
     if args.verbose is None:
         log_level = logging.WARNING
     elif args.verbose == 1:
@@ -255,7 +246,7 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     """
     if t < timeout / 4:
         color = "green"
-    elif t < timeout / 2:
+    elif t < 2 / timeout:
         color = "yellow"
     else:
         color = "red"
@@ -291,6 +282,7 @@ def run_one(
     assert not input_path.exists()
     try:
         input_path.write_text(data, encoding="utf-8")
+        input_path.unlink(missing_ok=True)
         a, b, walltime, error = run_with_timeout(
             entry_point=entry_point,
             timeout=timeout,
@@ -301,7 +293,6 @@ def run_one(
             capture=capture,
         )
     finally:
-        input_path.unlink(missing_ok=True)
         os.chdir(prev)
         try:
             os.rmdir(scratch)
