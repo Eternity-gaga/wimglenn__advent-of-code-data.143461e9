@@ -156,14 +156,6 @@ def main() -> None:
     Summarize an example parser's results with historical puzzles' prose, and
     compare the performance against a reference implementation
     """
-    try:
-        from rich.console import Console
-        from rich.table import Table
-    except ImportError:
-        sys.exit(
-            f"To use example parser, please install rich:\n"
-            f"  {sys.executable} -m pip install rich"
-        )
     eps = get_plugins(group="adventofcode.examples")
     plugins = {ep.name: ep for ep in eps}
     aoc_now = datetime.now(tz=AOC_TZ)
