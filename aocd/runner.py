@@ -222,22 +222,20 @@ def run_with_timeout(
     func = entry_point.load()
     future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
     while not future.done():
+        elapsed = format_time(time.time() - t0, timeout)
         if progress is not None:
             line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
             sys.stderr.write(line)
             sys.stderr.flush()
         time.sleep(dt)
-        elapsed = format_time(time.time() - t0, timeout)
     walltime = time.time() - t0
     try:
         a, b = future.result()
     except Exception as err:
         a = b = ""
-        error = repr(err)[:100]
+        error = repr(err)
     else:
         error = ""
-        # longest correct answer seen so far has been 57 chars
-        # that was the first example data from 2019/12/9 (i.e. the quine)
         a = str(a)[:60]
         b = str(b)[:60]
     if progress is not None:
