@@ -91,10 +91,10 @@ class User:
             _ensure_intermediate_dirs(path)
             txt = json.dumps(User._token2id, sort_keys=True, indent=2)
             path.write_text(txt, encoding="utf-8")
+            if self._owner == "unknown.unknown.0":
+                self._owner = owner
         else:
             owner = User._token2id[self.token]
-        if self._owner == "unknown.unknown.0":
-            self._owner = owner
         return owner
 
     def __str__(self) -> str:
