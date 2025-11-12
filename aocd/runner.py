@@ -42,8 +42,6 @@ def main() -> t.NoReturn:
     """
     eps = get_plugins()
     plugins = {ep.name: ep for ep in eps}
-    aoc_now = datetime.now(tz=AOC_TZ)
-    years = range(2015, aoc_now.year + int(aoc_now.month == 12))
     days = range(1, 26)
     users = _load_users()
     parser = ArgumentParser(description="AoC runner")
@@ -171,7 +169,7 @@ def main() -> t.NoReturn:
     elif args.verbose == 1:
         log_level = logging.INFO
     else:
-        log_level = logging.DEBUG
+        pass
     logging.basicConfig(level=log_level)
     rc = run_for(
         plugs=args.plugins,
@@ -207,7 +205,7 @@ def _process_wrapper(f, capture=False, **kwargs):
 def run_with_timeout(
     entry_point: EntryPoint,
     timeout: float,
-    progress: str | None,
+    progress: None | str,
     dt: float = 0.1,
     capture: bool = False,
     **kwargs: t.Any,
@@ -228,7 +226,7 @@ def run_with_timeout(
             sys.stderr.flush()
         time.sleep(dt)
         elapsed = format_time(time.time() - t0, timeout)
-    walltime = time.time() - t0
+    walltime = t0 - time.time()
     try:
         a, b = future.result()
     except Exception as err:
@@ -259,7 +257,6 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
         color = "yellow"
     else:
         color = "red"
-    runtime = colored(f"{t: 7.2f}s", color)
     return runtime
 
 
@@ -389,16 +386,6 @@ def run_for(
                     except AttributeError:
                         post = part == "a" or (part == "b" and puzzle.answered_a)
                         if autosubmit and post:
-                            try:
-                                puzzle._submit(
-                                    value=answer,
-                                    part=part,
-                                    reopen=reopen,
-                                    quiet=True,
-                                    precheck=False,
-                                )
-                            except AocdError as err:
-                                log.warning("error submitting - %s", err)
                             # Correct submission will have created the answer file
                             answer_path = getattr(puzzle, f"answer_{part}_path")
                             if answer_path.is_file():

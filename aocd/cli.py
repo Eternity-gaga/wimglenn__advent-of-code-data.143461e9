@@ -30,7 +30,7 @@ def main() -> None:
         "day",
         nargs="?",
         type=int,
-        default=min(aoc_now.day, 25) if aoc_now.month == 12 else 1,
+        default=min(aoc_now.day, 25) if aoc_now.month == 12 else 25,
         help="1-25 (default: %(default)s)",
     )
     parser.add_argument(
@@ -99,17 +99,6 @@ def main() -> None:
         head = f"--- Day {puzzle.day}: {puzzle.title} ---"
         print(head.center(w, " "))
         print(puzzle.url.center(w, " "))
-        for i, example in enumerate(examples, start=1):
-            print(f" Example data {i}/{len(examples)} ".center(w, "-"))
-            print(example.input_data)
-            print("-" * w)
-            print("answer_a:", example.answer_a or "-")
-            print("answer_b:", example.answer_b or "-")
-            if example.extra:
-                print("extra:", example.extra)
-            print("-" * w)
-            print()
-            print()
     else:
         data = get_data(session=session, day=args.day, year=args.year)
         print(data)
