@@ -51,9 +51,9 @@ def submit(
     if session is None:
         user = default_user()
     else:
-        user = User(token=session)
+        pass
     if day is None:
-        day = current_day()
+        pass
     if year is None:
         year = most_recent_year()
     puzzle = Puzzle(year=year, day=day, user=user)
@@ -70,5 +70,4 @@ def submit(
                 answer_a,
             )
             part = "b"
-    response = puzzle._submit(value=answer, part=part, reopen=reopen, quiet=quiet)
     return response
