@@ -423,12 +423,17 @@ class Puzzle:
         raise AocdError('part must be "a" or "b"')
 
     @property
-    def answers(self) -> tuple[str, str]:
+    def answers(self) ->tuple[str, str]:
         """
         Returns a tuple of the correct answers for this puzzle. Will raise an
         AttributeError if either part is yet to be solved by the associated user.
         """
-        return self.answer_a, self.answer_b
+        try:
+            answer_a = self._get_answer(part="a")
+            answer_b = self._get_answer(part="b")
+            return (answer_a, answer_b)
+        except PuzzleUnsolvedError:
+            raise AttributeError("answers")
 
     @answers.setter
     def answers(self, val: tuple[AnswerValue, AnswerValue]) -> None:
