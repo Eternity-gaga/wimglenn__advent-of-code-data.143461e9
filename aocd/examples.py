@@ -84,31 +84,37 @@ class Page:
         )
         return page
 
-    def __getattr__(self, name: _AnswerElem) -> t.Sequence[str]:
-        if not name.startswith(("a_", "b_")):
-            raise AttributeError(name)
-        part, sep, tag = name.partition("_")
-        if part == "b" and self.article_b is None:
-            # hide part b accessors if part b is not unlocked yet
-            raise AttributeError(name)
-        if tag not in {"code", "li", "pre", "em"}:
-            # only some soup attributes are whitelisted for access
-            # these are computed dynamically and cached so that we
-            # only pay the cost of parsing for them if/when they are
-            # actually used by an example parser
-            raise AttributeError(name)
-        article = self.article_a if part == "a" else self.article_b
-        if tag == "li":
-            # list items usually need further drill-down
-            result = article.find_all("li")
-            for li in result:
-                li.codes = [code.text for code in li.find_all("code")]
+    def __getattr__(self, name: _AnswerElem) ->t.Sequence[str]:
+        """Extract answer elements from the puzzle page articles.
+    
+        The name should be in format "{part}_{elem}" where:
+        - part is "a" or "b" (for part 1 or 2)
+        - elem is one of "code", "li", "pre", or "em"
+    
+        Returns a sequence of strings containing the text content of matching elements.
+        """
+        part, elem = name.split("_")
+        if part == "a":
+            article = self.article_a
+        elif part == "b":
+            if self.article_b is None:
+                return []
+            article = self.article_b
         else:
-            result = [t.text for t in article.find_all(tag)]
-        setattr(self, name, result)  # cache the result
-        msg = "cached %s accessors for puzzle %d/%02d part %s page (%d hits)"
-        log.debug(msg, tag, self.year, self.day, part, len(result))
-        return result
+            raise AttributeError(name)
+    
+        if elem == "code":
+            tags = article.find_all("code")
+        elif elem == "li":
+            tags = article.find_all("li")
+        elif elem == "pre":
+            tags = article.find_all("pre")
+        elif elem == "em":
+            tags = article.find_all("em")
+        else:
+            raise AttributeError(name)
+    
+        return [tag.get_text() for tag in tags]
 
 
 class Example(NamedTuple):
