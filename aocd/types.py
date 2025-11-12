@@ -17,7 +17,6 @@ class PuzzleStats(TypedDict):
 
     See https://adventofcode.com/<year>/leaderboard/self when logged in.
     """
-
     time: timedelta
     rank: int
     score: int
@@ -28,7 +27,6 @@ class Submission(TypedDict):
 
     Only applies to answers submitted with aocd.
     """
-
     part: PuzzlePart
     value: str
     when: str
