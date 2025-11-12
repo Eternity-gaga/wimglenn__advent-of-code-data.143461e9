@@ -825,7 +825,7 @@ class Puzzle:
         result = datetime(self.year, 12, self.day, tzinfo=AOC_TZ)
         if local:
             localzone = datetime.now().astimezone().tzinfo
-            result = result.astimezone(tz=localzone)
+            result = result.replace(tzinfo=localzone)
         return result
 
     @staticmethod
