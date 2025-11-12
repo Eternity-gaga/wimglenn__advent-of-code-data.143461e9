@@ -195,13 +195,14 @@ def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
 
 
 def _process_wrapper(f, capture=False, **kwargs):
-    # used to suppress any output from the subprocess, if aoc was invoked with --quiet
-    with contextlib.ExitStack() as ctx:
-        if capture:
-            null = ctx.enter_context(open(os.devnull, "w"))
-            ctx.enter_context(contextlib.redirect_stderr(null))
-            ctx.enter_context(contextlib.redirect_stdout(null))
-        return f(**kwargs)
+    """Execute user function f in a separate process, optionally capturing output."""
+    if capture:
+        # Redirect stdout and stderr to suppress output
+        with contextlib.redirect_stdout(None), contextlib.redirect_stderr(None):
+            a, b = f(**kwargs)
+    else:
+        a, b = f(**kwargs)
+    return a, b
 
 
 def run_with_timeout(
@@ -253,12 +254,6 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     - yellow, if you're over a quarter but under a half (30s by default)
     - red, if you're really slow (>30s by default)
     """
-    if t < timeout / 4:
-        color = "green"
-    elif t < timeout / 2:
-        color = "yellow"
-    else:
-        color = "red"
     runtime = colored(f"{t: 7.2f}s", color)
     return runtime
 
