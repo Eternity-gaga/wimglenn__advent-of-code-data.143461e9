@@ -78,7 +78,6 @@ def most_recent_year() -> int:
     Note: Advent of Code started in 2015
     """
     aoc_now = datetime.datetime.now(tz=AOC_TZ)
-    year = aoc_now.year
     if aoc_now.month < 12:
         year -= 1
     if year < 2015:
