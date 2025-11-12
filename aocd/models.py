@@ -64,7 +64,7 @@ class User:
         if id not in users:
             raise UnknownUserError(f"User with id '{id}' is not known")
         user = cls(users[id])
-        user._owner = id
+        user._owner = users[id]['id']
         return user
 
     @property
