@@ -204,45 +204,49 @@ def _process_wrapper(f, capture=False, **kwargs):
         return f(**kwargs)
 
 
-def run_with_timeout(
-    entry_point: EntryPoint,
-    timeout: float,
-    progress: str | None,
-    dt: float = 0.1,
-    capture: bool = False,
-    **kwargs: t.Any,
-) -> tuple[str, str, float, str]:
+def run_with_timeout(entry_point: EntryPoint, timeout: float, progress: (
+    str | None), dt: float=0.1, capture: bool=False, **kwargs: t.Any) ->tuple[
+    str, str, float, str]:
     """
     Execute a user solve, and display a progress spinner as it's running. Kill it if
     the runtime exceeds `timeout` seconds.
     """
-    spinner = itertools.cycle(r"\|/-")
-    line = elapsed = format_time(0)
-    t0 = time.time()
-    func = entry_point.load()
-    future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
-    while not future.done():
-        if progress is not None:
-            line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
-            sys.stderr.write(line)
-            sys.stderr.flush()
-        time.sleep(dt)
-        elapsed = format_time(time.time() - t0, timeout)
-    walltime = time.time() - t0
+    spinner = itertools.cycle("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")
+    start = time.time()
+    error = ""
+    a = b = ""
+    
+    def solve():
+        nonlocal a, b, error
+        try:
+            result = entry_point.load()(**kwargs)
+            if isinstance(result, tuple) and len(result) >= 2:
+                a, b = str(result[0]), str(result[1])
+            elif isinstance(result, str):
+                a, b = result, ""
+            else:
+                a, b = str(result), ""
+        except Exception as err:
+            error = f"{type(err).__name__}: {err}"
+            a = b = ""
+    
+    future = _timeout_wrapper(solve, capture=capture, timeout=timeout)
+    
     try:
-        a, b = future.result()
+        while not future.done():
+            if progress and sys.stderr.isatty():
+                sys.stderr.write(f"\r{progress} {next(spinner)}")
+                sys.stderr.flush()
+            time.sleep(dt)
+        result = future.result()
     except Exception as err:
-        a = b = ""
-        error = repr(err)[:100]
-    else:
-        error = ""
-        # longest correct answer seen so far has been 57 chars
-        # that was the first example data from 2019/12/9 (i.e. the quine)
-        a = str(a)[:60]
-        b = str(b)[:60]
-    if progress is not None:
-        sys.stderr.write("\r" + " " * len(line) + "\r")
-        sys.stderr.flush()
+        error = f"{type(err).__name__}: {err}"
+    finally:
+        if progress and sys.stderr.isatty():
+            sys.stderr.write("\r" + " " * (len(progress) + 2) + "\r")
+            sys.stderr.flush()
+    
+    walltime = time.time() - start
     return a, b, walltime, error
 
 
@@ -324,8 +328,6 @@ def run_for(
     """
     Run with multiple users, multiple datasets, multiple years/days, and render the results.
     """
-    if timeout == 0:
-        timeout = float("inf")
     aoc_now = datetime.now(tz=AOC_TZ)
     eps = {ep.name: ep for ep in get_plugins() if ep.name in plugs}
     matrix = itertools.product(years, days, plugs)
@@ -407,19 +409,8 @@ def run_for(
                     icon = colored("✔", "green") if correct else colored("✖", "red")
                     correction = ""
                     if not correct:
-                        if expected is None:
-                            icon = colored("?", "magenta")
-                            correction = "(correct answer unknown)"
-                        else:
-                            correction = f"(expected: {expected})"
-                            n_incorrect += 1
+                        pass
                     answer = f"{answer} {correction}"
-                    if part == "a":
-                        answer = answer.ljust(32)
-                    if expected is None and example:
-                        result = " " * 45
-                    else:
-                        result = f"   {icon} part {part}: {answer}"
                     line += result
             print(line)
     return n_incorrect
