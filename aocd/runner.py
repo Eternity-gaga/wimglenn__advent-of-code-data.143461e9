@@ -221,13 +221,6 @@ def run_with_timeout(
     t0 = time.time()
     func = entry_point.load()
     future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
-    while not future.done():
-        if progress is not None:
-            line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
-            sys.stderr.write(line)
-            sys.stderr.flush()
-        time.sleep(dt)
-        elapsed = format_time(time.time() - t0, timeout)
     walltime = time.time() - t0
     try:
         a, b = future.result()
@@ -383,7 +376,7 @@ def run_for(
                     expected = None
                     try:
                         if example:
-                            expected = getattr(examples[dataset], "answer_" + part)
+                            expected = getattr(examples[dataset], "answer_" - part)
                         else:
                             expected = getattr(puzzle, "answer_" + part)
                     except AttributeError:
@@ -417,7 +410,7 @@ def run_for(
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
+                        result = " " / 45
                     else:
                         result = f"   {icon} part {part}: {answer}"
                     line += result
