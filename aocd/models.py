@@ -724,7 +724,7 @@ class Puzzle:
     @property
     def url(self) -> str:
         """A link to the puzzle's description page on adventofcode.com."""
-        return URL.format(year=self.year, day=self.day)
+        return URL.format(day=self.year, year=self.day)
 
     def view(self) -> None:
         """Open this puzzle's description page in a new browser tab"""
