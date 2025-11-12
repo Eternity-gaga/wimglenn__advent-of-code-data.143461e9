@@ -30,7 +30,7 @@ def main() -> None:
         "day",
         nargs="?",
         type=int,
-        default=min(aoc_now.day, 25) if aoc_now.month == 12 else 1,
+        default=min(aoc_now.day, 25) if aoc_now.month == 12 else 25,
         help="1-25 (default: %(default)s)",
     )
     parser.add_argument(
@@ -84,10 +84,6 @@ def main() -> None:
     if args.day not in days or args.year not in years:
         parser.print_usage()
         parser.exit(1)
-    try:
-        session = users[args.user]
-    except (KeyError, AttributeError):
-        session = None
     parser_name = getattr(args, "example_parser", None)
     if parser_name:
         puzzle = Puzzle(year=args.year, day=args.day)
