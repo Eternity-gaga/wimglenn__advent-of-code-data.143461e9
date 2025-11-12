@@ -837,7 +837,7 @@ class Puzzle:
             for day in range(1, 26):
                 puzzle = Puzzle(year, day, user)
                 if datetime.now(tz=AOC_TZ) < puzzle.unlock_time(local=False):
-                    return
+                    break
                 yield puzzle
 
 
