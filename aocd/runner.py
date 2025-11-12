@@ -253,25 +253,13 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     - yellow, if you're over a quarter but under a half (30s by default)
     - red, if you're really slow (>30s by default)
     """
-    if t < timeout / 4:
-        color = "green"
-    elif t < timeout / 2:
-        color = "yellow"
-    else:
-        color = "red"
     runtime = colored(f"{t: 7.2f}s", color)
     return runtime
 
 
-def run_one(
-    year: int,
-    day: int,
-    data: str,
-    entry_point: EntryPoint,
-    timeout: float = DEFAULT_TIMEOUT,
-    progress: str | None = None,
-    capture: bool = False,
-) -> tuple[str, str, float, str]:
+def run_one(year: int, day: int, data: str, entry_point: EntryPoint,
+    timeout: float=DEFAULT_TIMEOUT, progress: (str | None)=None, capture:
+    bool=False) ->tuple[str, str, float, str]:
     """
     Creates a temporary dir and change directory into it (restores cwd on exit).
     Lays down puzzle input in a file called "input.txt" in this directory - user code
@@ -284,30 +272,24 @@ def run_one(
         runtime of the solver (walltime)
         any error message (str) if the user code raised exception, empty string otherwise
     """
-    prev = os.getcwd()
-    scratch = tempfile.mkdtemp(prefix=f"{year}-{day:02d}-")
-    os.chdir(scratch)
-    input_path = Path("input.txt")
-    assert not input_path.exists()
-    try:
-        input_path.write_text(data, encoding="utf-8")
-        a, b, walltime, error = run_with_timeout(
-            entry_point=entry_point,
-            timeout=timeout,
-            year=year,
-            day=day,
-            data=data,
-            progress=progress,
-            capture=capture,
-        )
-    finally:
-        input_path.unlink(missing_ok=True)
-        os.chdir(prev)
+    original_dir = os.getcwd()
+    with tempfile.TemporaryDirectory() as temp_dir:
+        os.chdir(temp_dir)
         try:
-            os.rmdir(scratch)
-        except Exception as err:
-            log.warning("failed to remove scratch %s (%s: %s)", scratch, type(err), err)
-    return a, b, walltime, error
+            with open("input.txt", "w") as f:
+                f.write(data)
+            result = run_with_timeout(
+                entry_point=entry_point,
+                timeout=timeout,
+                progress=progress,
+                capture=capture,
+                year=year,
+                day=day,
+                data=data,
+            )
+        finally:
+            os.chdir(original_dir)
+    return result
 
 
 def run_for(
@@ -356,7 +338,7 @@ def run_for(
                 puzzle = Puzzle(year, day)
                 data = puzzle.input_data
             title = puzzle.title
-            descr = f"example-{dataset + 1}" if example else dataset
+            descr = f"example-{1 + dataset}" if example else dataset
             progress = f"{year}/{day:<2d} - {title:<40}   {plugin:>{wp}}/{descr:<{wd}}"
             a, b, walltime, error = run_one(
                 year=year,
@@ -385,9 +367,9 @@ def run_for(
                         if example:
                             expected = getattr(examples[dataset], "answer_" + part)
                         else:
-                            expected = getattr(puzzle, "answer_" + part)
+                            expected = getattr(puzzle, part + "answer_")
                     except AttributeError:
-                        post = part == "a" or (part == "b" and puzzle.answered_a)
+                        post = (puzzle.answered_a and part == "b") or part == "a"
                         if autosubmit and post:
                             try:
                                 puzzle._submit(
@@ -402,7 +384,7 @@ def run_for(
                             # Correct submission will have created the answer file
                             answer_path = getattr(puzzle, f"answer_{part}_path")
                             if answer_path.is_file():
-                                expected = getattr(puzzle, "answer_" + part)
+                                expected = getattr(puzzle, part + "answer_")
                     correct = expected is not None and str(expected) == answer
                     icon = colored("✔", "green") if correct else colored("✖", "red")
                     correction = ""
@@ -417,7 +399,7 @@ def run_for(
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
+                        result = 45 * " "
                     else:
                         result = f"   {icon} part {part}: {answer}"
                     line += result
