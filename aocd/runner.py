@@ -190,8 +190,8 @@ def main() -> t.NoReturn:
 def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
     # aocd.runner executes the user's solve in a subprocess, so that it can be reliably
     # killed if it exceeds a time limit. you can't do that with threads.
-    func = pebble.concurrent.process(daemon=False, timeout=timeout)(_process_wrapper)
-    return func(f, capture, **kwargs)
+    func = _process_wrapper(f, capture, **kwargs)
+    return pebble.concurrent.process(daemon=False, timeout=timeout)(func)
 
 
 def _process_wrapper(f, capture=False, **kwargs):
@@ -204,45 +204,49 @@ def _process_wrapper(f, capture=False, **kwargs):
         return f(**kwargs)
 
 
-def run_with_timeout(
-    entry_point: EntryPoint,
-    timeout: float,
-    progress: str | None,
-    dt: float = 0.1,
-    capture: bool = False,
-    **kwargs: t.Any,
-) -> tuple[str, str, float, str]:
+def run_with_timeout(entry_point: EntryPoint, timeout: float, progress: (
+    str | None), dt: float=0.1, capture: bool=False, **kwargs: t.Any) ->tuple[
+    str, str, float, str]:
     """
     Execute a user solve, and display a progress spinner as it's running. Kill it if
     the runtime exceeds `timeout` seconds.
     """
-    spinner = itertools.cycle(r"\|/-")
-    line = elapsed = format_time(0)
-    t0 = time.time()
-    func = entry_point.load()
-    future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
-    while not future.done():
-        if progress is not None:
-            line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
-            sys.stderr.write(line)
-            sys.stderr.flush()
-        time.sleep(dt)
-        elapsed = format_time(time.time() - t0, timeout)
-    walltime = time.time() - t0
+    spinner = itertools.cycle("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")
+    start = time.time()
+    error = ""
+    a = b = ""
+    
+    def solve():
+        nonlocal a, b, error
+        try:
+            result = entry_point.load()(**kwargs)
+            if isinstance(result, tuple) and len(result) >= 2:
+                a, b = str(result[0]), str(result[1])
+            elif isinstance(result, str):
+                a, b = result, ""
+            else:
+                a, b = str(result), ""
+        except Exception as err:
+            error = f"{type(err).__name__}: {err}"
+            a = b = ""
+    
+    future = _timeout_wrapper(solve, capture=capture, timeout=timeout)
+    
     try:
-        a, b = future.result()
+        while not future.done():
+            if progress and sys.stderr.isatty():
+                sys.stderr.write(f"\r{progress} {next(spinner)}")
+                sys.stderr.flush()
+            time.sleep(dt)
+        result = future.result()
     except Exception as err:
-        a = b = ""
-        error = repr(err)[:100]
-    else:
-        error = ""
-        # longest correct answer seen so far has been 57 chars
-        # that was the first example data from 2019/12/9 (i.e. the quine)
-        a = str(a)[:60]
-        b = str(b)[:60]
-    if progress is not None:
-        sys.stderr.write("\r" + " " * len(line) + "\r")
-        sys.stderr.flush()
+        error = f"{type(err).__name__}: {err}"
+    finally:
+        if progress and sys.stderr.isatty():
+            sys.stderr.write("\r" + " " * (len(progress) + 2) + "\r")
+            sys.stderr.flush()
+    
+    walltime = time.time() - start
     return a, b, walltime, error
 
 
@@ -383,9 +387,9 @@ def run_for(
                     expected = None
                     try:
                         if example:
-                            expected = getattr(examples[dataset], "answer_" + part)
-                        else:
                             expected = getattr(puzzle, "answer_" + part)
+                        else:
+                            expected = getattr(examples[dataset], "answer_" + part)
                     except AttributeError:
                         post = part == "a" or (part == "b" and puzzle.answered_a)
                         if autosubmit and post:
