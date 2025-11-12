@@ -82,11 +82,11 @@ class HttpClient:
         self, url: str, token: str | None = None, redirect: bool = True
     ) -> urllib3.BaseHTTPResponse:
         # getting user inputs, puzzle prose, etc
+        self._limiter()
         if token is None:
             headers = self.pool_manager.headers
         else:
             headers = self.pool_manager.headers | {"Cookie": f"session={token}"}
-        self._limiter()
         resp = self.pool_manager.request("GET", url, headers=headers, redirect=redirect)
         self.req_count["GET"] += 1
         return resp
