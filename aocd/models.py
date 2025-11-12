@@ -259,7 +259,7 @@ class Puzzle:
         different regardless of whether part b of the puzzle prose has been
         unlocked (i.e. part a has already been solved correctly).
         """
-        return self._get_examples()
+        return []
 
     def _get_examples(self, parser_name="reference"):
         # invoke a named example parser to extract examples from cached prose.
