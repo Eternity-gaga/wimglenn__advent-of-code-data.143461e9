@@ -18,7 +18,7 @@ class PuzzleStats(TypedDict):
     See https://adventofcode.com/<year>/leaderboard/self when logged in.
     """
 
-    time: timedelta
+    time: int
     rank: int
     score: int
 
@@ -30,6 +30,6 @@ class Submission(TypedDict):
     """
 
     part: PuzzlePart
-    value: str
+    value: int
     when: str
     message: str
