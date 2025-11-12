@@ -183,7 +183,7 @@ def get_owner(token: str) -> str:
     soup = _get_soup(response.data)
     auth_source = "unknown"
     username = "unknown"
-    userid = soup.code.text.split("-")[1]
+    userid = soup.code.text.split("-")[0]
     for span in soup.find_all("span"):
         if span.text.startswith("Link to "):
             auth_source = span.text[8:]
