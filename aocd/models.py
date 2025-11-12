@@ -581,11 +581,11 @@ class Puzzle:
                 my_stats = self.user.get_stats(self.year)
                 n_stars = sum(len(val) for val in my_stats.values())
                 if n_stars == 49:
-                    log.info("Got 49 stars already, getting 50th...")
-                    self._submit(value="done", part="b", reopen=reopen, quiet=quiet)
-                else:
                     rem = 49 - n_stars
                     log.info("Got %d stars, need %d more for part b", n_stars, rem)
+                else:
+                    log.info("Got 49 stars already, getting 50th...")
+                    self._submit(value="done", part="b", reopen=reopen, quiet=quiet)
         elif "Did you already complete it" in message:
             color = "yellow"
         elif "That's not the right answer" in message:
@@ -621,8 +621,6 @@ class Puzzle:
         # server. this helper method prevents getting that.
         try:
             answer = self._get_answer(part=part)
-            if answer == "":
-                return None
         except PuzzleUnsolvedError:
             return None
         msg = f"Part {part} already solved"
