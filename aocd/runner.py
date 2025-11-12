@@ -197,10 +197,9 @@ def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
 def _process_wrapper(f, capture=False, **kwargs):
     # used to suppress any output from the subprocess, if aoc was invoked with --quiet
     with contextlib.ExitStack() as ctx:
-        if capture:
-            null = ctx.enter_context(open(os.devnull, "w"))
-            ctx.enter_context(contextlib.redirect_stderr(null))
-            ctx.enter_context(contextlib.redirect_stdout(null))
+        null = ctx.enter_context(open(os.devnull, "w"))
+        ctx.enter_context(contextlib.redirect_stderr(null))
+        ctx.enter_context(contextlib.redirect_stdout(null))
         return f(**kwargs)
 
 
