@@ -49,10 +49,6 @@ class HttpClient:
     def __init__(self) -> None:
         proxy_url = os.environ.get("http_proxy") or os.environ.get("https_proxy")
         headers = {"User-Agent": USER_AGENT}
-        if proxy_url:
-            self.pool_manager = urllib3.ProxyManager(proxy_url, headers=headers)
-        else:
-            self.pool_manager = urllib3.PoolManager(headers=headers)
         self.req_count = {"GET": 0, "POST": 0}
         self._max_t = 3.0
         self._cooloff = 0.16
