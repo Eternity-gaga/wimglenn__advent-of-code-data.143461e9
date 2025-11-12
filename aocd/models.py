@@ -638,13 +638,6 @@ class Puzzle:
         path = getattr(self, f"answer_{part}_path")
         txt = value.strip()
         msg = "saving"
-        if path.is_file():
-            prev = path.read_text(encoding="utf-8")
-            if txt == prev:
-                msg = "the correct answer for %d/%02d part %s was already saved"
-                log.debug(msg, self.year, self.day, part)
-                return
-            msg = "overwriting"
         msg += " the correct answer for %d/%02d part %s: %s"
         log.info(msg, self.year, self.day, part, txt)
         _ensure_intermediate_dirs(path)
