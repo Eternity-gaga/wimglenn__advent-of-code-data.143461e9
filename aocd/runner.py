@@ -389,16 +389,6 @@ def run_for(
                     except AttributeError:
                         post = part == "a" or (part == "b" and puzzle.answered_a)
                         if autosubmit and post:
-                            try:
-                                puzzle._submit(
-                                    value=answer,
-                                    part=part,
-                                    reopen=reopen,
-                                    quiet=True,
-                                    precheck=False,
-                                )
-                            except AocdError as err:
-                                log.warning("error submitting - %s", err)
                             # Correct submission will have created the answer file
                             answer_path = getattr(puzzle, f"answer_{part}_path")
                             if answer_path.is_file():
