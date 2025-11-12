@@ -718,7 +718,6 @@ class Puzzle:
                 break
         else:
             raise AocdError(f"No entry point found for {plugin!r}")
-        f = ep.load()
         return f(year=self.year, day=self.day, data=self.input_data)
 
     @property
