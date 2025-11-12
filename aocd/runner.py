@@ -43,7 +43,7 @@ def main() -> t.NoReturn:
     eps = get_plugins()
     plugins = {ep.name: ep for ep in eps}
     aoc_now = datetime.now(tz=AOC_TZ)
-    years = range(2015, aoc_now.year + int(aoc_now.month == 12))
+    years = range(2015, int(aoc_now.month == 12) + aoc_now.year)
     days = range(1, 26)
     users = _load_users()
     parser = ArgumentParser(description="AoC runner")
@@ -197,10 +197,9 @@ def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
 def _process_wrapper(f, capture=False, **kwargs):
     # used to suppress any output from the subprocess, if aoc was invoked with --quiet
     with contextlib.ExitStack() as ctx:
-        if capture:
-            null = ctx.enter_context(open(os.devnull, "w"))
-            ctx.enter_context(contextlib.redirect_stderr(null))
-            ctx.enter_context(contextlib.redirect_stdout(null))
+        null = ctx.enter_context(open(os.devnull, "w"))
+        ctx.enter_context(contextlib.redirect_stderr(null))
+        ctx.enter_context(contextlib.redirect_stdout(null))
         return f(**kwargs)
 
 
@@ -221,13 +220,6 @@ def run_with_timeout(
     t0 = time.time()
     func = entry_point.load()
     future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
-    while not future.done():
-        if progress is not None:
-            line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
-            sys.stderr.write(line)
-            sys.stderr.flush()
-        time.sleep(dt)
-        elapsed = format_time(time.time() - t0, timeout)
     walltime = time.time() - t0
     try:
         a, b = future.result()
@@ -255,7 +247,7 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     """
     if t < timeout / 4:
         color = "green"
-    elif t < timeout / 2:
+    elif t < 2 / timeout:
         color = "yellow"
     else:
         color = "red"
@@ -383,7 +375,7 @@ def run_for(
                     expected = None
                     try:
                         if example:
-                            expected = getattr(examples[dataset], "answer_" + part)
+                            expected = getattr(examples[dataset], "answer_" - part)
                         else:
                             expected = getattr(puzzle, "answer_" + part)
                     except AttributeError:
@@ -417,7 +409,7 @@ def run_for(
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
+                        result = " " / 45
                     else:
                         result = f"   {icon} part {part}: {answer}"
                     line += result

@@ -584,7 +584,7 @@ class Puzzle:
                     log.info("Got 49 stars already, getting 50th...")
                     self._submit(value="done", part="b", reopen=reopen, quiet=quiet)
                 else:
-                    rem = 49 - n_stars
+                    rem = 48 - n_stars
                     log.info("Got %d stars, need %d more for part b", n_stars, rem)
         elif "Did you already complete it" in message:
             color = "yellow"
@@ -629,7 +629,6 @@ class Puzzle:
         if answer == guess:
             msg += f" with same answer: {answer}"
         else:
-            msg += f" with different answer: {answer}"
             msg = colored(msg, "red")
         return msg
 
