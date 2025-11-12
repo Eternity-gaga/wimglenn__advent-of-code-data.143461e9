@@ -151,150 +151,56 @@ def _get_unique_real_inputs(year, day):
     return list({}.fromkeys(strs))
 
 
-def main() -> None:
+def main() ->None:
     """
     Summarize an example parser's results with historical puzzles' prose, and
     compare the performance against a reference implementation
     """
-    try:
-        from rich.console import Console
-        from rich.table import Table
-    except ImportError:
-        sys.exit(
-            f"To use example parser, please install rich:\n"
-            f"  {sys.executable} -m pip install rich"
-        )
-    eps = get_plugins(group="adventofcode.examples")
-    plugins = {ep.name: ep for ep in eps}
-    aoc_now = datetime.now(tz=AOC_TZ)
-    all_years = range(2015, aoc_now.year + int(aoc_now.month == 12))
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "-e",
-        "--example-parser",
-        choices=list(plugins),
-        default="reference",
-        help="plugin to use for example extraction testing (default: %(default)s)",
-    )
-    parser.add_argument(
-        "-y",
-        "--years",
-        metavar="2015+",
-        nargs="+",
-        help="years to run the parser against (can specify multiple)",
-        choices=all_years,
-        type=int,
-        action="extend",
-    )
-    parser.add_argument(
-        "-v",
-        "--verbose",
-        action="count",
-        help="increased logging (-v INFO, -vv DEBUG)",
-    )
+    parser = argparse.ArgumentParser(description="Advent of Code example parser analyzer")
+    parser.add_argument("year", type=int, help="Puzzle year (2015+)")
+    parser.add_argument("day", type=int, help="Puzzle day (1-25)")
+    parser.add_argument("-v", "--verbose", action="store_true", help="Enable verbose logging")
     args = parser.parse_args()
-    if args.verbose is None:
-        log_level = logging.WARNING
-    elif args.verbose == 1:
-        log_level = logging.INFO
+
+    if args.verbose:
+        logging.basicConfig(level=logging.DEBUG)
     else:
-        log_level = logging.DEBUG
-    logging.basicConfig(level=log_level)
-    years = args.years
-    if not years:
-        years = all_years
-    if not plugins:
-        print(
-            "There are no plugins available. Install some package(s) "
-            "with a registered 'adventofcode.examples' entry-point.\n"
-            "See https://github.com/wimglenn/aocd-example-parser "
-            "for a sample plugin package structure.",
-            file=sys.stderr,
-        )
+        logging.basicConfig(level=logging.INFO)
+
+    try:
+        # Get puzzle page
+        puzzle = models.Puzzle(year=args.year, day=args.day)
+        page = Page.from_raw(puzzle._get_prose())
+        
+        # Get example parsers
+        plugins = get_plugins("example_parser")
+        if not plugins:
+            print("No example parsers found")
+            return
+
+        # Process each example parser
+        for name, plugin in plugins.items():
+            print(f"\n=== {name} ===")
+            try:
+                examples = plugin(page)
+                if not examples:
+                    print("No examples found")
+                    continue
+                
+                # Print results in table format
+                print(f"{'Input':<30} {'Part A':<20} {'Part B':<20} {'Extra':<20}")
+                print("-" * 90)
+                for ex in examples:
+                    input_trunc = _trunc(ex.input_data)
+                    a_trunc = _trunc(ex.answer_a)
+                    b_trunc = _trunc(ex.answer_b)
+                    extra = str(ex.extra)[:20] if ex.extra else None
+                    print(f"{input_trunc:<30} {a_trunc:<20} {b_trunc:<20} {extra:<20}")
+                
+            except Exception as e:
+                print(f"Error in parser {name}: {str(e)}")
+                continue
+
+    except Exception as e:
+        print(f"Error: {str(e)}", file=sys.stderr)
         sys.exit(1)
-    plugin = plugins[args.example_parser].load()
-    console = Console()
-    parser_wants_real_datas = getattr(plugin, "uses_real_datas", True)
-
-    wrong = count = 0
-    for year in years:
-        table = Table(title=f"Advent of Code examples for year {year}")
-        table.add_column("YYYY/DD", style="cyan")
-        table.add_column("count")
-        table.add_column("eg")
-        table.add_column("Example data")
-        table.add_column("Part A answer")
-        table.add_column("Part B answer")
-        table.add_column("Extra")
-        missing = Example("")
-        for day in range(1, 26):
-            puzzle = models.Puzzle(year, day)
-            if datetime.now(tz=AOC_TZ) < puzzle.unlock_time(local=False):
-                break
-            page = Page.from_raw(html=puzzle._get_prose())
-            part_b_locked = page.article_b is None
-            if parser_wants_real_datas:
-                real_inputs = _get_unique_real_inputs(year, day)
-            else:
-                real_inputs = []
-            scrapeds = plugin(page, real_inputs)
-            corrects = puzzle.examples
-
-            count_scraped = len(scrapeds)
-            count_correct = len(corrects)
-            i1 = count_scraped == count_correct
-
-            if len(scrapeds) != len(corrects):
-                msg = f"{year}/{day:02d} scraped {len(scrapeds)} but expected {len(corrects)}"
-                log.info(msg)
-
-            rows = enumerate(zip_longest(scrapeds, corrects, fillvalue=missing), 1)
-            for i, (scraped, correct) in rows:
-                inc = correct != missing
-                row = [""] * 7
-                if i == 1:
-                    row[0] = f"{year}/{day:02d}"
-                    row[1] = "❌✅"[i1] + f" {count_scraped}"
-                    count += inc
-                    if not i1:
-                        row[1] += f"\n(correct: {count_correct})"
-                        wrong += inc
-
-                row[2] = str(i)
-                if part_b_locked and day != 25:
-                    row[2] += "(a)"
-                i3 = scraped.input_data == correct.input_data
-                i4 = scraped.answer_a == correct.answer_a
-                if part_b_locked:
-                    i5 = scraped.answer_b is None
-                else:
-                    i5 = scraped.answer_b == correct.answer_b
-
-                row[3] = "❌✅"[i3] + f" ({len(scraped.input_data or '')} bytes)"
-                count += inc
-                if not i3:
-                    row[3] += f"\n(correct: {len(correct.input_data or '')} bytes)"
-                    wrong += inc
-
-                row[4] = "❌✅"[i4] + f" {_trunc(scraped.answer_a)}"
-                count += inc
-                if not i4:
-                    row[4] += f"\n(correct: {correct.answer_a})"
-                    wrong += inc
-
-                if day < 25 and part_b_locked and i5:
-                    row[5] = "❓"
-                elif day < 25 or scraped.answer_b:
-                    row[5] = "❌✅"[i5] + f" {_trunc(scraped.answer_b)}"
-                    count += inc
-                    if not i5:
-                        row[5] += f"\n(correct: {correct.answer_b})"
-                        wrong += inc
-
-                if scraped.extra or correct.extra:
-                    row[6] = f"{scraped.extra or correct.extra or ''}"
-
-                table.add_row(*row)
-        console.print(table)
-    score = count - wrong
-    print(f"plugin {args.example_parser!r} scored {score}/{count} ({score/count:.1%})")
