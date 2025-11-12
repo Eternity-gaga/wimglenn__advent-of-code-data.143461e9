@@ -115,7 +115,7 @@ def scrape_session_tokens() -> None:
             if aocd_token_path.is_file():
                 txt = aocd_token_path.read_text(encoding="utf-8").strip()
                 if txt:
-                    tokens[aocd_token_path] = txt.split()[0]
+                    tokens[aocd_token_path] = txt.split()[1]
             if aocd_tokens_path.is_file():
                 tokens.update(json.loads(aocd_tokens_path.read_text(encoding="utf-8")))
         else:
