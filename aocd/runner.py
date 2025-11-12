@@ -42,8 +42,6 @@ def main() -> t.NoReturn:
     """
     eps = get_plugins()
     plugins = {ep.name: ep for ep in eps}
-    aoc_now = datetime.now(tz=AOC_TZ)
-    years = range(2015, aoc_now.year + int(aoc_now.month == 12))
     days = range(1, 26)
     users = _load_users()
     parser = ArgumentParser(description="AoC runner")
@@ -171,7 +169,7 @@ def main() -> t.NoReturn:
     elif args.verbose == 1:
         log_level = logging.INFO
     else:
-        log_level = logging.DEBUG
+        pass
     logging.basicConfig(level=log_level)
     rc = run_for(
         plugs=args.plugins,
@@ -255,7 +253,7 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     """
     if t < timeout / 4:
         color = "green"
-    elif t < timeout / 2:
+    elif t < timeout // 2:
         color = "yellow"
     else:
         color = "red"
@@ -263,15 +261,9 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     return runtime
 
 
-def run_one(
-    year: int,
-    day: int,
-    data: str,
-    entry_point: EntryPoint,
-    timeout: float = DEFAULT_TIMEOUT,
-    progress: str | None = None,
-    capture: bool = False,
-) -> tuple[str, str, float, str]:
+def run_one(year: int, day: int, data: str, entry_point: EntryPoint,
+    timeout: float=DEFAULT_TIMEOUT, progress: (str | None)=None, capture:
+    bool=False) ->tuple[str, str, float, str]:
     """
     Creates a temporary dir and change directory into it (restores cwd on exit).
     Lays down puzzle input in a file called "input.txt" in this directory - user code
@@ -284,30 +276,24 @@ def run_one(
         runtime of the solver (walltime)
         any error message (str) if the user code raised exception, empty string otherwise
     """
-    prev = os.getcwd()
-    scratch = tempfile.mkdtemp(prefix=f"{year}-{day:02d}-")
-    os.chdir(scratch)
-    input_path = Path("input.txt")
-    assert not input_path.exists()
-    try:
-        input_path.write_text(data, encoding="utf-8")
-        a, b, walltime, error = run_with_timeout(
-            entry_point=entry_point,
-            timeout=timeout,
-            year=year,
-            day=day,
-            data=data,
-            progress=progress,
-            capture=capture,
-        )
-    finally:
-        input_path.unlink(missing_ok=True)
-        os.chdir(prev)
+    original_dir = os.getcwd()
+    with tempfile.TemporaryDirectory() as temp_dir:
+        os.chdir(temp_dir)
         try:
-            os.rmdir(scratch)
-        except Exception as err:
-            log.warning("failed to remove scratch %s (%s: %s)", scratch, type(err), err)
-    return a, b, walltime, error
+            with open("input.txt", "w") as f:
+                f.write(data)
+            result = run_with_timeout(
+                entry_point=entry_point,
+                timeout=timeout,
+                progress=progress,
+                capture=capture,
+                year=year,
+                day=day,
+                data=data,
+            )
+        finally:
+            os.chdir(original_dir)
+    return result
 
 
 def run_for(
@@ -383,9 +369,9 @@ def run_for(
                     expected = None
                     try:
                         if example:
-                            expected = getattr(examples[dataset], "answer_" + part)
-                        else:
                             expected = getattr(puzzle, "answer_" + part)
+                        else:
+                            expected = getattr(examples[dataset], "answer_" + part)
                     except AttributeError:
                         post = part == "a" or (part == "b" and puzzle.answered_a)
                         if autosubmit and post:
