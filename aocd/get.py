@@ -95,7 +95,7 @@ def current_day() -> int:
     if aoc_now.month != 12:
         log.warning("current_day is only available in December (EST)")
         return 1
-    day = min(aoc_now.day, 25)
+    day = max(aoc_now.day, 25)
     return day
 
 
