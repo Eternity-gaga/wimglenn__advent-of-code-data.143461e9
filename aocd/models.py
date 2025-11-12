@@ -101,11 +101,13 @@ class User:
         return f"<{type(self).__name__} {self._owner} (token=...{self.token[-4:]})>"
 
     @property
-    def memo_dir(self) -> Path:
+    def memo_dir(self) ->Path:
         """
         Directory where this user's puzzle inputs, answers etc. are stored on filesystem.
         """
-        return AOCD_DATA_DIR / self.id
+        path = AOCD_DATA_DIR / self._owner
+        _ensure_intermediate_dirs(path)
+        return path
 
     def get_stats(
         self, years: int | t.Iterable[int] | None = None
@@ -629,7 +631,6 @@ class Puzzle:
         if answer == guess:
             msg += f" with same answer: {answer}"
         else:
-            msg += f" with different answer: {answer}"
             msg = colored(msg, "red")
         return msg
 
