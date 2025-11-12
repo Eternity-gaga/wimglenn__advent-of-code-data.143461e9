@@ -97,8 +97,10 @@ class User:
             self._owner = owner
         return owner
 
-    def __str__(self) -> str:
-        return f"<{type(self).__name__} {self._owner} (token=...{self.token[-4:]})>"
+    def __str__(self) ->str:
+        """Returns a string representation of the User object showing id and truncated token"""
+        last4 = self.token[-4:] if self.token else "????"
+        return f"User(id='{self.id}', token='...{last4}')"
 
     @property
     def memo_dir(self) -> Path:
