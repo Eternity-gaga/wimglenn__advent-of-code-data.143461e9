@@ -431,12 +431,22 @@ class Puzzle:
         return self.answer_a, self.answer_b
 
     @answers.setter
-    def answers(self, val: tuple[AnswerValue, AnswerValue]) -> None:
+    def answers(self, val: tuple[AnswerValue, AnswerValue]) ->None:
         """
         Submit both answers at once. Pretty much impossible in practice, unless you've
         seen the puzzle before.
         """
-        self.answer_a, self.answer_b = val
+        a_val, b_val = val
+        a_val = self._coerce_val(a_val)
+        b_val = self._coerce_val(b_val)
+    
+        # First submit part a
+        if getattr(self, "answer_a", None) != a_val:
+            self._submit(value=a_val, part="a", reopen=False)
+    
+        # Only submit part b if part a was correct or already correct
+        if self.answered_a and getattr(self, "answer_b", None) != b_val:
+            self._submit(value=b_val, part="b", reopen=False)
 
     @property
     def submit_results(self) -> list[Submission]:
