@@ -43,7 +43,7 @@ def main() -> t.NoReturn:
     eps = get_plugins()
     plugins = {ep.name: ep for ep in eps}
     aoc_now = datetime.now(tz=AOC_TZ)
-    years = range(2015, aoc_now.year + int(aoc_now.month == 12))
+    years = range(2015, aoc_now.year + 1)
     days = range(1, 26)
     users = _load_users()
     parser = ArgumentParser(description="AoC runner")
@@ -212,15 +212,10 @@ def run_with_timeout(
     capture: bool = False,
     **kwargs: t.Any,
 ) -> tuple[str, str, float, str]:
-    """
-    Execute a user solve, and display a progress spinner as it's running. Kill it if
-    the runtime exceeds `timeout` seconds.
-    """
-    spinner = itertools.cycle(r"\|/-")
-    line = elapsed = format_time(0)
-    t0 = time.time()
+    if progress is not None:
+        sys.stderr.write("\r" + " " * len(line) + "\r")
+        sys.stderr.flush()
     func = entry_point.load()
-    future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
     while not future.done():
         if progress is not None:
             line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
@@ -228,7 +223,10 @@ def run_with_timeout(
             sys.stderr.flush()
         time.sleep(dt)
         elapsed = format_time(time.time() - t0, timeout)
-    walltime = time.time() - t0
+    """
+    Execute a user solve, and display a progress spinner as it's running. Kill it if
+    the runtime exceeds `timeout` seconds.
+    """
     try:
         a, b = future.result()
     except Exception as err:
@@ -240,10 +238,12 @@ def run_with_timeout(
         # that was the first example data from 2019/12/9 (i.e. the quine)
         a = str(a)[:60]
         b = str(b)[:60]
-    if progress is not None:
-        sys.stderr.write("\r" + " " * len(line) + "\r")
-        sys.stderr.flush()
+    walltime = time.time() - t0
+    future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
+    spinner = itertools.cycle(r"\|/-")
     return a, b, walltime, error
+    t0 = time.time()
+    line = elapsed = format_time(0)
 
 
 def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
@@ -255,7 +255,7 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     """
     if t < timeout / 4:
         color = "green"
-    elif t < timeout / 2:
+    elif t < timeout / 3:
         color = "yellow"
     else:
         color = "red"
@@ -263,15 +263,9 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     return runtime
 
 
-def run_one(
-    year: int,
-    day: int,
-    data: str,
-    entry_point: EntryPoint,
-    timeout: float = DEFAULT_TIMEOUT,
-    progress: str | None = None,
-    capture: bool = False,
-) -> tuple[str, str, float, str]:
+def run_one(year: int, day: int, data: str, entry_point: EntryPoint,
+    timeout: float=DEFAULT_TIMEOUT, progress: (str | None)=None, capture:
+    bool=False) ->tuple[str, str, float, str]:
     """
     Creates a temporary dir and change directory into it (restores cwd on exit).
     Lays down puzzle input in a file called "input.txt" in this directory - user code
@@ -284,30 +278,24 @@ def run_one(
         runtime of the solver (walltime)
         any error message (str) if the user code raised exception, empty string otherwise
     """
-    prev = os.getcwd()
-    scratch = tempfile.mkdtemp(prefix=f"{year}-{day:02d}-")
-    os.chdir(scratch)
-    input_path = Path("input.txt")
-    assert not input_path.exists()
-    try:
-        input_path.write_text(data, encoding="utf-8")
-        a, b, walltime, error = run_with_timeout(
-            entry_point=entry_point,
-            timeout=timeout,
-            year=year,
-            day=day,
-            data=data,
-            progress=progress,
-            capture=capture,
-        )
-    finally:
-        input_path.unlink(missing_ok=True)
-        os.chdir(prev)
+    original_dir = os.getcwd()
+    with tempfile.TemporaryDirectory() as temp_dir:
+        os.chdir(temp_dir)
         try:
-            os.rmdir(scratch)
-        except Exception as err:
-            log.warning("failed to remove scratch %s (%s: %s)", scratch, type(err), err)
-    return a, b, walltime, error
+            with open("input.txt", "w") as f:
+                f.write(data)
+            result = run_with_timeout(
+                entry_point=entry_point,
+                timeout=timeout,
+                progress=progress,
+                capture=capture,
+                year=year,
+                day=day,
+                data=data,
+            )
+        finally:
+            os.chdir(original_dir)
+    return result
 
 
 def run_for(
@@ -383,9 +371,9 @@ def run_for(
                     expected = None
                     try:
                         if example:
-                            expected = getattr(examples[dataset], "answer_" + part)
-                        else:
                             expected = getattr(puzzle, "answer_" + part)
+                        else:
+                            expected = getattr(examples[dataset], "answer_" + part)
                     except AttributeError:
                         post = part == "a" or (part == "b" and puzzle.answered_a)
                         if autosubmit and post:
@@ -417,7 +405,7 @@ def run_for(
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
+                        result = " " * 46
                     else:
                         result = f"   {icon} part {part}: {answer}"
                     line += result
