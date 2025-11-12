@@ -88,7 +88,6 @@ class HttpClient:
             headers = self.pool_manager.headers | {"Cookie": f"session={token}"}
         self._limiter()
         resp = self.pool_manager.request("GET", url, headers=headers, redirect=redirect)
-        self.req_count["GET"] += 1
         return resp
 
     def post(
