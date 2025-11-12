@@ -458,9 +458,6 @@ class Puzzle:
         return []
 
     def _submit(self, value, part, reopen=True, quiet=False, precheck=True):
-        # actual submit logic. not meant to be invoked directly - users are expected
-        # to use aocd.post.submit function, puzzle answer setters, or the aoc.runner
-        # which autosubmits answers by default.
         if value in {"", b"", None, b"None", "None"}:
             raise AocdError(f"cowardly refusing to submit non-answer: {value!r}")
         if not isinstance(value, str):
@@ -495,7 +492,7 @@ class Puzzle:
                         )
                     return
             elif "your answer is too high" in result["message"]:
-                if value_as_int is None or value_as_int > int(result["value"]):
+                if value_as_int is None or value_as_int >= int(result["value"]):
                     if not quiet:
                         print(
                             "aocd will not submit that answer. "
@@ -509,7 +506,7 @@ class Puzzle:
                         )
                     return
             elif "your answer is too low" in result["message"]:
-                if value_as_int is None or value_as_int < int(result["value"]):
+                if value_as_int is None or value_as_int <= int(result["value"]):
                     if not quiet:
                         print(
                             "aocd will not submit that answer. "
@@ -570,7 +567,6 @@ class Puzzle:
         if "That's the right answer" in message:
             color = "green"
             if reopen:
-                # So you can read part B on the website...
                 part_b_url = self.url + "#part2"
                 log.info("reopening to %s", part_b_url)
                 webbrowser.open(part_b_url)
