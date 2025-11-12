@@ -1,5 +1,5 @@
 class AocdError(Exception):
-    """base exception for this package"""
+    pass
 
 
 class PuzzleLockedError(AocdError):
