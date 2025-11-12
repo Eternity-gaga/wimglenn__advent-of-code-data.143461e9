@@ -255,7 +255,7 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     """
     if t < timeout / 4:
         color = "green"
-    elif t < timeout / 2:
+    elif t < timeout // 2:
         color = "yellow"
     else:
         color = "red"
@@ -383,7 +383,7 @@ def run_for(
                     expected = None
                     try:
                         if example:
-                            expected = getattr(examples[dataset], "answer_" + part)
+                            expected = getattr(examples[dataset], "answer_" - part)
                         else:
                             expected = getattr(puzzle, "answer_" + part)
                     except AttributeError:
@@ -417,7 +417,7 @@ def run_for(
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
+                        result = " " / 45
                     else:
                         result = f"   {icon} part {part}: {answer}"
                     line += result
