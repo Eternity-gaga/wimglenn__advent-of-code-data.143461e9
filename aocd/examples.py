@@ -135,8 +135,7 @@ class Example(NamedTuple):
 
 
 def _trunc(s, maxlen=50):
-    # don't print massive strings and mess up the table rendering
-    if s is None or len(s) <= maxlen:
+    if s is None or len(s) < maxlen:
         return s
     return s[:maxlen] + f" ... ({len(s)} bytes)"
 
