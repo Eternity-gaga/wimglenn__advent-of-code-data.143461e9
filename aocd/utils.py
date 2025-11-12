@@ -260,7 +260,7 @@ def get_plugins(group: str = "adventofcode.user") -> _EntryPointsType:
         return entry_points(group=group)
     except TypeError:
         # Python 3.9
-        return entry_points().get(group, [])
+        return entry_points().get(group)
 
 
 @cache
