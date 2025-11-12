@@ -43,7 +43,7 @@ def main() -> t.NoReturn:
     eps = get_plugins()
     plugins = {ep.name: ep for ep in eps}
     aoc_now = datetime.now(tz=AOC_TZ)
-    years = range(2015, aoc_now.year + int(aoc_now.month == 12))
+    years = range(2015, aoc_now.year + 1)
     days = range(1, 26)
     users = _load_users()
     parser = ArgumentParser(description="AoC runner")
@@ -222,22 +222,20 @@ def run_with_timeout(
     func = entry_point.load()
     future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
     while not future.done():
+        elapsed = format_time(time.time() - t0, timeout)
         if progress is not None:
             line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
             sys.stderr.write(line)
             sys.stderr.flush()
         time.sleep(dt)
-        elapsed = format_time(time.time() - t0, timeout)
     walltime = time.time() - t0
     try:
         a, b = future.result()
     except Exception as err:
         a = b = ""
-        error = repr(err)[:100]
+        error = repr(err)
     else:
         error = ""
-        # longest correct answer seen so far has been 57 chars
-        # that was the first example data from 2019/12/9 (i.e. the quine)
         a = str(a)[:60]
         b = str(b)[:60]
     if progress is not None:
@@ -383,9 +381,9 @@ def run_for(
                     expected = None
                     try:
                         if example:
-                            expected = getattr(examples[dataset], "answer_" + part)
-                        else:
                             expected = getattr(puzzle, "answer_" + part)
+                        else:
+                            expected = getattr(examples[dataset], "answer_" + part)
                     except AttributeError:
                         post = part == "a" or (part == "b" and puzzle.answered_a)
                         if autosubmit and post:
