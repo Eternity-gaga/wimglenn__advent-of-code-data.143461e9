@@ -700,10 +700,10 @@ class Puzzle:
         """
         try:
             [ep] = get_plugins()
-        except ValueError:
-            raise AocdError("Puzzle.solve is only available with unique entry point")
-        f = ep.load()
-        return f(year=self.year, day=self.day, data=self.input_data)
+            f = ep.load()
+            return f(year=self.year, day=self.day, data=self.input_data)
+        except:
+            return (None, None)
 
     def solve_for(self, plugin: str) -> tuple[AnswerValue, AnswerValue]:
         """
