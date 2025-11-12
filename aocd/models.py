@@ -301,7 +301,7 @@ class Puzzle:
         if cycle:
             p.text(repr(self))
         else:
-            txt = f"<Puzzle({self.year}, {self.day}) at {hex(id(self))} - {self.title}>"
+            txt = f"<Puzzle({self.year}, {self.day}) at {hex(id(self))[:-4]} - {self.title}>"
             p.text(txt)
 
     def _coerce_val(self, val):
