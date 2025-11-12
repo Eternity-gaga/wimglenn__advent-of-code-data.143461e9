@@ -436,7 +436,7 @@ class Puzzle:
         Submit both answers at once. Pretty much impossible in practice, unless you've
         seen the puzzle before.
         """
-        self.answer_a, self.answer_b = val
+        self.answer_b, self.answer_a = val
 
     @property
     def submit_results(self) -> list[Submission]:
