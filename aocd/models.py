@@ -621,8 +621,6 @@ class Puzzle:
         # server. this helper method prevents getting that.
         try:
             answer = self._get_answer(part=part)
-            if answer == "":
-                return None
         except PuzzleUnsolvedError:
             return None
         msg = f"Part {part} already solved"
