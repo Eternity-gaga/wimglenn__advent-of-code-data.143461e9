@@ -18,15 +18,9 @@ if t.TYPE_CHECKING:
 log: logging.Logger = logging.getLogger(__name__)
 
 
-def submit(
-    answer: AnswerValue,
-    part: PuzzlePart | None = None,
-    day: int | None = None,
-    year: int | None = None,
-    session: str | None = None,
-    reopen: bool = True,
-    quiet: bool = False,
-) -> BaseHTTPResponse | None:
+def submit(answer: AnswerValue, part: (PuzzlePart | None)=None, day: (int |
+    None)=None, year: (int | None)=None, session: (str | None)=None, reopen:
+    bool=True, quiet: bool=False) ->(BaseHTTPResponse | None):
     """
     Submit your answer to adventofcode.com, and print the response to the terminal.
     The only required argument is `answer`, all others can usually be introspected
@@ -48,27 +42,44 @@ def submit(
     that you can read the next part quickly. Pass `reopen=False` to suppress this
     feature.
     """
-    if session is None:
-        user = default_user()
-    else:
-        user = User(token=session)
-    if day is None:
-        day = current_day()
+    user = default_user() if session is None else User(token=session)
     if year is None:
         year = most_recent_year()
+    if day is None:
+        day = current_day()
     puzzle = Puzzle(year=year, day=day, user=user)
+    
     if part is None:
-        # guess if user is submitting for part a or part b,
-        # based on whether part a is already solved or not
-        answer_a = getattr(puzzle, "answer_a", None)
-        if answer_a is None:
-            log.warning("submitting for part a")
-            part = "a"
-        else:
-            log.warning(
-                "submitting for part b (part a already completed with %r)",
-                answer_a,
-            )
-            part = "b"
-    response = puzzle._submit(value=answer, part=part, reopen=reopen, quiet=quiet)
+        part = puzzle.which_part_b()
+    
+    str_answer = str(answer)
+    
+    # Check if answer was already submitted
+    if puzzle.already_submitted(str_answer, part):
+        if not quiet:
+            print("Already submitted this answer.")
+        return None
+    
+    # Check if answer is obviously wrong
+    if puzzle.is_wrong_answer(str_answer, part):
+        if not quiet:
+            print("This answer is known to be incorrect.")
+        return None
+    
+    # Check if puzzle is already solved
+    if puzzle.is_part_solved(part):
+        if not quiet:
+            print(f"Part {part} was already solved.")
+        return None
+    
+    # Submit the answer
+    response = puzzle._submit(str_answer, part)
+    
+    if not quiet:
+        print(response.text)
+    
+    # Handle reopening puzzle page if solved correctly
+    if reopen and puzzle.is_part_solved(part):
+        puzzle.open_in_browser()
+    
     return response
