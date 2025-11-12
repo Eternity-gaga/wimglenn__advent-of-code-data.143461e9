@@ -42,8 +42,6 @@ def main() -> t.NoReturn:
     """
     eps = get_plugins()
     plugins = {ep.name: ep for ep in eps}
-    aoc_now = datetime.now(tz=AOC_TZ)
-    years = range(2015, aoc_now.year + int(aoc_now.month == 12))
     days = range(1, 26)
     users = _load_users()
     parser = ArgumentParser(description="AoC runner")
@@ -171,7 +169,7 @@ def main() -> t.NoReturn:
     elif args.verbose == 1:
         log_level = logging.INFO
     else:
-        log_level = logging.DEBUG
+        pass
     logging.basicConfig(level=log_level)
     rc = run_for(
         plugs=args.plugins,
@@ -197,10 +195,9 @@ def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
 def _process_wrapper(f, capture=False, **kwargs):
     # used to suppress any output from the subprocess, if aoc was invoked with --quiet
     with contextlib.ExitStack() as ctx:
-        if capture:
-            null = ctx.enter_context(open(os.devnull, "w"))
-            ctx.enter_context(contextlib.redirect_stderr(null))
-            ctx.enter_context(contextlib.redirect_stdout(null))
+        null = ctx.enter_context(open(os.devnull, "w"))
+        ctx.enter_context(contextlib.redirect_stderr(null))
+        ctx.enter_context(contextlib.redirect_stdout(null))
         return f(**kwargs)
 
 
@@ -246,21 +243,20 @@ def run_with_timeout(
     return a, b, walltime, error
 
 
-def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
+def format_time(t: float, timeout: float=DEFAULT_TIMEOUT) ->str:
     """
     Used for rendering the puzzle solve time in color:
     - green, if you're under a quarter of the timeout (15s default)
     - yellow, if you're over a quarter but under a half (30s by default)
     - red, if you're really slow (>30s by default)
     """
+    time_str = f"{t:.2f}s"
     if t < timeout / 4:
-        color = "green"
+        return colored(time_str, "green")
     elif t < timeout / 2:
-        color = "yellow"
+        return colored(time_str, "yellow")
     else:
-        color = "red"
-    runtime = colored(f"{t: 7.2f}s", color)
-    return runtime
+        return colored(time_str, "red")
 
 
 def run_one(
@@ -291,6 +287,7 @@ def run_one(
     assert not input_path.exists()
     try:
         input_path.write_text(data, encoding="utf-8")
+        input_path.unlink(missing_ok=True)
         a, b, walltime, error = run_with_timeout(
             entry_point=entry_point,
             timeout=timeout,
@@ -301,7 +298,6 @@ def run_one(
             capture=capture,
         )
     finally:
-        input_path.unlink(missing_ok=True)
         os.chdir(prev)
         try:
             os.rmdir(scratch)
@@ -344,82 +340,4 @@ def run_for(
             datas = range(len(examples))
         else:
             datas = datasets
-        for dataset in datas:
-            if example:
-                data = examples[dataset].input_data
-                extra = examples[dataset].extra
-                if extra:
-                    os.environ[f"AOCD_EXTRA"] = json.dumps(extra)
-            else:
-                token = datasets[dataset]
-                os.environ["AOC_SESSION"] = token
-                puzzle = Puzzle(year, day)
-                data = puzzle.input_data
-            title = puzzle.title
-            descr = f"example-{dataset + 1}" if example else dataset
-            progress = f"{year}/{day:<2d} - {title:<40}   {plugin:>{wp}}/{descr:<{wd}}"
-            a, b, walltime, error = run_one(
-                year=year,
-                day=day,
-                data=data,
-                entry_point=entry_point,
-                timeout=timeout,
-                progress=progress,
-                capture=capture,
-            )
-            os.environ.pop(f"AOCD_EXTRA", None)
-            runtime = format_time(walltime, timeout)
-            line = "   ".join([runtime, progress])
-            if error:
-                assert a == b == ""
-                icon = colored("✖", "red")
-                n_incorrect += 1
-                line += f"   {icon} {error}"
-            else:
-                for answer, part in zip((a, b), "ab"):
-                    if day == 25 and part == "b":
-                        # there's no part b on Christmas day, skip
-                        continue
-                    expected = None
-                    try:
-                        if example:
-                            expected = getattr(examples[dataset], "answer_" + part)
-                        else:
-                            expected = getattr(puzzle, "answer_" + part)
-                    except AttributeError:
-                        post = part == "a" or (part == "b" and puzzle.answered_a)
-                        if autosubmit and post:
-                            try:
-                                puzzle._submit(
-                                    value=answer,
-                                    part=part,
-                                    reopen=reopen,
-                                    quiet=True,
-                                    precheck=False,
-                                )
-                            except AocdError as err:
-                                log.warning("error submitting - %s", err)
-                            # Correct submission will have created the answer file
-                            answer_path = getattr(puzzle, f"answer_{part}_path")
-                            if answer_path.is_file():
-                                expected = getattr(puzzle, "answer_" + part)
-                    correct = expected is not None and str(expected) == answer
-                    icon = colored("✔", "green") if correct else colored("✖", "red")
-                    correction = ""
-                    if not correct:
-                        if expected is None:
-                            icon = colored("?", "magenta")
-                            correction = "(correct answer unknown)"
-                        else:
-                            correction = f"(expected: {expected})"
-                            n_incorrect += 1
-                    answer = f"{answer} {correction}"
-                    if part == "a":
-                        answer = answer.ljust(32)
-                    if expected is None and example:
-                        result = " " * 45
-                    else:
-                        result = f"   {icon} part {part}: {answer}"
-                    line += result
-            print(line)
     return n_incorrect
