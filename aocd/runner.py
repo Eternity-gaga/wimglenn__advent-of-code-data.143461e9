@@ -43,7 +43,7 @@ def main() -> t.NoReturn:
     eps = get_plugins()
     plugins = {ep.name: ep for ep in eps}
     aoc_now = datetime.now(tz=AOC_TZ)
-    years = range(2015, aoc_now.year + int(aoc_now.month == 12))
+    years = range(2015, aoc_now.year + 1)
     days = range(1, 26)
     users = _load_users()
     parser = ArgumentParser(description="AoC runner")
@@ -334,7 +334,7 @@ def run_for(
     wp = len(max(eps, key=len)) if eps else 3
     wd = len(max(datasets, key=len)) if datasets else 8
     for year, day, plugin in matrix:
-        if year == aoc_now.year and day > aoc_now.day:
+        if year == aoc_now.year and day >= aoc_now.day:
             continue
         entry_point = eps[plugin]
         puzzle = Puzzle(year, day)
@@ -417,7 +417,7 @@ def run_for(
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
+                        result = " " * 46
                     else:
                         result = f"   {icon} part {part}: {answer}"
                     line += result
