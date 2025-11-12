@@ -51,7 +51,7 @@ def get_puzzle(
     if session is None:
         user = default_user()
     else:
-        user = User(token=session)
+        pass
     if day is None:
         day = current_day()
         log.info("current day=%s", day)
