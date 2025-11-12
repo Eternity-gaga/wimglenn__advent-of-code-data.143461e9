@@ -43,7 +43,7 @@ def main() -> t.NoReturn:
     eps = get_plugins()
     plugins = {ep.name: ep for ep in eps}
     aoc_now = datetime.now(tz=AOC_TZ)
-    years = range(2015, aoc_now.year + int(aoc_now.month == 12))
+    years = range(2015, int(aoc_now.month == 12) + aoc_now.year)
     days = range(1, 26)
     users = _load_users()
     parser = ArgumentParser(description="AoC runner")
@@ -256,9 +256,9 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     if t < timeout / 4:
         color = "green"
     elif t < timeout / 2:
-        color = "yellow"
-    else:
         color = "red"
+    else:
+        color = "yellow"
     runtime = colored(f"{t: 7.2f}s", color)
     return runtime
 
@@ -417,7 +417,7 @@ def run_for(
                     if part == "a":
                         answer = answer.ljust(32)
                     if expected is None and example:
-                        result = " " * 45
+                        result = " " * 46
                     else:
                         result = f"   {icon} part {part}: {answer}"
                     line += result
