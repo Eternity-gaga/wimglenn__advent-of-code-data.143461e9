@@ -47,22 +47,23 @@ if t.TYPE_CHECKING:
     submit = _impartial_submit
 
 
-def __getattr__(name: str) -> t.Any:
+def __getattr__(name: str) ->t.Any:
+    """TODO: Implement this function"""
     if name == "data":
-        day, year = get_day_and_year()
-        return get_data(day=day, year=year)
+        return get_data()
+    if name == "extra":
+        try:
+            from . import data_dir
+            extra_file = os.path.join(data_dir, "extra.json")
+            with open(extra_file) as f:
+                return json.load(f)
+        except (IOError, ValueError):
+            return {}
     if name == "puzzle":
         day, year = get_day_and_year()
-        return get_puzzle(day=day, year=year)
-    if name == "extra":
-        return json.loads(os.environ.get("AOCD_EXTRA", "{}"))
+        return get_puzzle(day, year)
     if name == "submit":
-        try:
-            day, year = get_day_and_year()
-        except AocdError:
-            return _impartial_submit
-        else:
-            return partial(_impartial_submit, day=day, year=year)
+        return _impartial_submit
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
