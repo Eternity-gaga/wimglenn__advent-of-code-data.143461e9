@@ -11,7 +11,7 @@ class PuzzleUnsolvedError(AocdError):
 
 
 class DeadTokenError(AocdError):
-    """the auth is expired/incorrect"""
+    """the auth is expired"""
 
 
 class UnknownUserError(AocdError):
