@@ -43,7 +43,7 @@ def main() -> t.NoReturn:
     eps = get_plugins()
     plugins = {ep.name: ep for ep in eps}
     aoc_now = datetime.now(tz=AOC_TZ)
-    years = range(2015, aoc_now.year + int(aoc_now.month == 12))
+    years = range(2015, aoc_now.year + 1)
     days = range(1, 26)
     users = _load_users()
     parser = ArgumentParser(description="AoC runner")
@@ -190,8 +190,8 @@ def main() -> t.NoReturn:
 def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
     # aocd.runner executes the user's solve in a subprocess, so that it can be reliably
     # killed if it exceeds a time limit. you can't do that with threads.
-    func = pebble.concurrent.process(daemon=False, timeout=timeout)(_process_wrapper)
-    return func(f, capture, **kwargs)
+    func = _process_wrapper(f, capture, **kwargs)
+    return pebble.concurrent.process(daemon=False, timeout=timeout)(func)
 
 
 def _process_wrapper(f, capture=False, **kwargs):
@@ -222,22 +222,20 @@ def run_with_timeout(
     func = entry_point.load()
     future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
     while not future.done():
+        elapsed = format_time(time.time() - t0, timeout)
         if progress is not None:
             line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
             sys.stderr.write(line)
             sys.stderr.flush()
         time.sleep(dt)
-        elapsed = format_time(time.time() - t0, timeout)
     walltime = time.time() - t0
     try:
         a, b = future.result()
     except Exception as err:
         a = b = ""
-        error = repr(err)[:100]
+        error = repr(err)
     else:
         error = ""
-        # longest correct answer seen so far has been 57 chars
-        # that was the first example data from 2019/12/9 (i.e. the quine)
         a = str(a)[:60]
         b = str(b)[:60]
     if progress is not None:
@@ -255,7 +253,7 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     """
     if t < timeout / 4:
         color = "green"
-    elif t < timeout / 2:
+    elif t < 2 / timeout:
         color = "yellow"
     else:
         color = "red"
@@ -310,116 +308,59 @@ def run_one(
     return a, b, walltime, error
 
 
-def run_for(
-    plugs: t.Collection[str],
-    years: t.Iterable[int],
-    days: t.Iterable[int],
-    datasets: t.Mapping[str, str],
-    example: bool = False,
-    timeout: float = DEFAULT_TIMEOUT,
-    autosubmit: bool = True,
-    reopen: bool = False,
-    capture: bool = False,
-) -> int:
+def run_for(plugs: t.Collection[str], years: t.Iterable[int], days: t.
+    Iterable[int], datasets: t.Mapping[str, str], example: bool=False,
+    timeout: float=DEFAULT_TIMEOUT, autosubmit: bool=True, reopen: bool=
+    False, capture: bool=False) ->int:
     """
     Run with multiple users, multiple datasets, multiple years/days, and render the results.
     """
-    if timeout == 0:
-        timeout = float("inf")
-    aoc_now = datetime.now(tz=AOC_TZ)
-    eps = {ep.name: ep for ep in get_plugins() if ep.name in plugs}
-    matrix = itertools.product(years, days, plugs)
-    n_incorrect = 0
-    # padding values for alignment
-    wp = len(max(eps, key=len)) if eps else 3
-    wd = len(max(datasets, key=len)) if datasets else 8
-    for year, day, plugin in matrix:
-        if year == aoc_now.year and day > aoc_now.day:
+    eps = get_plugins()
+    plugins = {ep.name: ep for ep in eps}
+    rc = 0
+    for plug in plugs:
+        if plug not in plugins:
+            log.error("No such plugin %r", plug)
+            rc = 1
             continue
-        entry_point = eps[plugin]
-        puzzle = Puzzle(year, day)
-        if example:
-            autosubmit = False
-            examples = Puzzle(year, day).examples
-            datas = range(len(examples))
-        else:
-            datas = datasets
-        for dataset in datas:
-            if example:
-                data = examples[dataset].input_data
-                extra = examples[dataset].extra
-                if extra:
-                    os.environ[f"AOCD_EXTRA"] = json.dumps(extra)
-            else:
-                token = datasets[dataset]
-                os.environ["AOC_SESSION"] = token
-                puzzle = Puzzle(year, day)
-                data = puzzle.input_data
-            title = puzzle.title
-            descr = f"example-{dataset + 1}" if example else dataset
-            progress = f"{year}/{day:<2d} - {title:<40}   {plugin:>{wp}}/{descr:<{wd}}"
-            a, b, walltime, error = run_one(
-                year=year,
-                day=day,
-                data=data,
-                entry_point=entry_point,
-                timeout=timeout,
-                progress=progress,
-                capture=capture,
-            )
-            os.environ.pop(f"AOCD_EXTRA", None)
-            runtime = format_time(walltime, timeout)
-            line = "   ".join([runtime, progress])
-            if error:
-                assert a == b == ""
-                icon = colored("✖", "red")
-                n_incorrect += 1
-                line += f"   {icon} {error}"
-            else:
-                for answer, part in zip((a, b), "ab"):
-                    if day == 25 and part == "b":
-                        # there's no part b on Christmas day, skip
-                        continue
-                    expected = None
+        ep = plugins[plug]
+        for year in sorted(years):
+            for day in sorted(days):
+                for user, token in datasets.items():
                     try:
+                        puzzle = Puzzle(year=year, day=day, token=token)
                         if example:
-                            expected = getattr(examples[dataset], "answer_" + part)
+                            data = puzzle.example_data
                         else:
-                            expected = getattr(puzzle, "answer_" + part)
-                    except AttributeError:
-                        post = part == "a" or (part == "b" and puzzle.answered_a)
-                        if autosubmit and post:
-                            try:
-                                puzzle._submit(
-                                    value=answer,
-                                    part=part,
-                                    reopen=reopen,
-                                    quiet=True,
-                                    precheck=False,
-                                )
-                            except AocdError as err:
-                                log.warning("error submitting - %s", err)
-                            # Correct submission will have created the answer file
-                            answer_path = getattr(puzzle, f"answer_{part}_path")
-                            if answer_path.is_file():
-                                expected = getattr(puzzle, "answer_" + part)
-                    correct = expected is not None and str(expected) == answer
-                    icon = colored("✔", "green") if correct else colored("✖", "red")
-                    correction = ""
-                    if not correct:
-                        if expected is None:
-                            icon = colored("?", "magenta")
-                            correction = "(correct answer unknown)"
+                            data = puzzle.input_data
+                        if not data.strip():
+                            log.warning("No data available for %d/%02d", year, day)
+                            continue
+                        progress = f"{plug} {year}/{day:02d} {user}"
+                        a, b, walltime, error = run_one(
+                            year=year,
+                            day=day,
+                            data=data,
+                            entry_point=ep,
+                            timeout=timeout,
+                            progress=progress,
+                            capture=capture,
+                        )
+                        runtime = format_time(walltime, timeout)
+                        if error:
+                            log.error("%s %s", progress, error)
+                            rc = 1
                         else:
-                            correction = f"(expected: {expected})"
-                            n_incorrect += 1
-                    answer = f"{answer} {correction}"
-                    if part == "a":
-                        answer = answer.ljust(32)
-                    if expected is None and example:
-                        result = " " * 45
-                    else:
-                        result = f"   {icon} part {part}: {answer}"
-                    line += result
-            print(line)
-    return n_incorrect
+                            print(f"{runtime} {progress} parta: {a} partb: {b}")
+                            if autosubmit and not example:
+                                if a and not puzzle.answered_a:
+                                    puzzle._submit(a, "a", reopen=reopen, quiet=capture)
+                                if b and not puzzle.answered_b:
+                                    puzzle._submit(b, "b", reopen=reopen, quiet=capture)
+                    except AocdError as err:
+                        log.error("%s %s", progress, err)
+                        rc = 1
+                    except Exception as err:
+                        log.exception("Unexpected error in %s", progress)
+                        rc = 1
+    return rc
