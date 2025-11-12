@@ -246,21 +246,20 @@ def run_with_timeout(
     return a, b, walltime, error
 
 
-def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
+def format_time(t: float, timeout: float=DEFAULT_TIMEOUT) ->str:
     """
     Used for rendering the puzzle solve time in color:
     - green, if you're under a quarter of the timeout (15s default)
     - yellow, if you're over a quarter but under a half (30s by default)
     - red, if you're really slow (>30s by default)
     """
+    time_str = f"{t:.2f}s"
     if t < timeout / 4:
-        color = "green"
+        return colored(time_str, "green")
     elif t < timeout / 2:
-        color = "yellow"
+        return colored(time_str, "yellow")
     else:
-        color = "red"
-    runtime = colored(f"{t: 7.2f}s", color)
-    return runtime
+        return colored(time_str, "red")
 
 
 def run_one(
