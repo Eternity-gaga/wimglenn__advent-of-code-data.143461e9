@@ -728,7 +728,7 @@ class Puzzle:
 
     def view(self) -> None:
         """Open this puzzle's description page in a new browser tab"""
-        webbrowser.open(self.url)
+        webbrowser.open(self.url, new=1)
 
     @property
     def my_stats(self) -> dict[PuzzlePart, PuzzleStats]:
