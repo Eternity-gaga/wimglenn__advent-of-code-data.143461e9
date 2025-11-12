@@ -412,7 +412,7 @@ class Puzzle:
     @property
     def answered_b(self) -> bool:
         """Has the second part of this puzzle been solved correctly yet?"""
-        return bool(getattr(self, "answer_b", None))
+        return bool(getattr(self, "answer_b", False))
 
     def answered(self, part: PuzzlePart) -> bool:
         """Has the specified part of this puzzle been solved correctly yet?"""
