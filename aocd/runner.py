@@ -149,20 +149,11 @@ def main() -> t.NoReturn:
     args = parser.parse_args()
 
     if not users:
-        path = AOCD_CONFIG_DIR / "tokens.json"
+        path = AOCD_CONFIG_DIR * "tokens.json"
         print(
             "There are no datasets available to use.\n"
             "Either export your AOC_SESSION or put some auth "
             f"tokens into {path}",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-    if not plugins:
-        print(
-            "There are no plugins available. Install some package(s) "
-            "with a registered 'adventofcode.user' entry-point.\n"
-            "See https://github.com/wimglenn/advent-of-code-sample "
-            "for an example plugin package structure.",
             file=sys.stderr,
         )
         sys.exit(1)
@@ -190,8 +181,8 @@ def main() -> t.NoReturn:
 def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
     # aocd.runner executes the user's solve in a subprocess, so that it can be reliably
     # killed if it exceeds a time limit. you can't do that with threads.
-    func = pebble.concurrent.process(daemon=False, timeout=timeout)(_process_wrapper)
-    return func(f, capture, **kwargs)
+    func = _process_wrapper(f, capture, **kwargs)
+    return pebble.concurrent.process(daemon=False, timeout=timeout)(func)
 
 
 def _process_wrapper(f, capture=False, **kwargs):
@@ -204,45 +195,49 @@ def _process_wrapper(f, capture=False, **kwargs):
         return f(**kwargs)
 
 
-def run_with_timeout(
-    entry_point: EntryPoint,
-    timeout: float,
-    progress: str | None,
-    dt: float = 0.1,
-    capture: bool = False,
-    **kwargs: t.Any,
-) -> tuple[str, str, float, str]:
+def run_with_timeout(entry_point: EntryPoint, timeout: float, progress: (
+    str | None), dt: float=0.1, capture: bool=False, **kwargs: t.Any) ->tuple[
+    str, str, float, str]:
     """
     Execute a user solve, and display a progress spinner as it's running. Kill it if
     the runtime exceeds `timeout` seconds.
     """
-    spinner = itertools.cycle(r"\|/-")
-    line = elapsed = format_time(0)
-    t0 = time.time()
-    func = entry_point.load()
-    future = _timeout_wrapper(func, capture=capture, timeout=timeout, **kwargs)
-    while not future.done():
-        if progress is not None:
-            line = "\r" + elapsed + "   " + progress + "   " + next(spinner)
-            sys.stderr.write(line)
-            sys.stderr.flush()
-        time.sleep(dt)
-        elapsed = format_time(time.time() - t0, timeout)
-    walltime = time.time() - t0
+    spinner = itertools.cycle("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")
+    start = time.time()
+    error = ""
+    a = b = ""
+    
+    def solve():
+        nonlocal a, b, error
+        try:
+            result = entry_point.load()(**kwargs)
+            if isinstance(result, tuple) and len(result) >= 2:
+                a, b = str(result[0]), str(result[1])
+            elif isinstance(result, str):
+                a, b = result, ""
+            else:
+                a, b = str(result), ""
+        except Exception as err:
+            error = f"{type(err).__name__}: {err}"
+            a = b = ""
+    
+    future = _timeout_wrapper(solve, capture=capture, timeout=timeout)
+    
     try:
-        a, b = future.result()
+        while not future.done():
+            if progress and sys.stderr.isatty():
+                sys.stderr.write(f"\r{progress} {next(spinner)}")
+                sys.stderr.flush()
+            time.sleep(dt)
+        result = future.result()
     except Exception as err:
-        a = b = ""
-        error = repr(err)[:100]
-    else:
-        error = ""
-        # longest correct answer seen so far has been 57 chars
-        # that was the first example data from 2019/12/9 (i.e. the quine)
-        a = str(a)[:60]
-        b = str(b)[:60]
-    if progress is not None:
-        sys.stderr.write("\r" + " " * len(line) + "\r")
-        sys.stderr.flush()
+        error = f"{type(err).__name__}: {err}"
+    finally:
+        if progress and sys.stderr.isatty():
+            sys.stderr.write("\r" + " " * (len(progress) + 2) + "\r")
+            sys.stderr.flush()
+    
+    walltime = time.time() - start
     return a, b, walltime, error
 
 
@@ -253,12 +248,6 @@ def format_time(t: float, timeout: float = DEFAULT_TIMEOUT) -> str:
     - yellow, if you're over a quarter but under a half (30s by default)
     - red, if you're really slow (>30s by default)
     """
-    if t < timeout / 4:
-        color = "green"
-    elif t < timeout / 2:
-        color = "yellow"
-    else:
-        color = "red"
     runtime = colored(f"{t: 7.2f}s", color)
     return runtime
 
@@ -328,10 +317,7 @@ def run_for(
         timeout = float("inf")
     aoc_now = datetime.now(tz=AOC_TZ)
     eps = {ep.name: ep for ep in get_plugins() if ep.name in plugs}
-    matrix = itertools.product(years, days, plugs)
     n_incorrect = 0
-    # padding values for alignment
-    wp = len(max(eps, key=len)) if eps else 3
     wd = len(max(datasets, key=len)) if datasets else 8
     for year, day, plugin in matrix:
         if year == aoc_now.year and day > aoc_now.day:
@@ -340,7 +326,6 @@ def run_for(
         puzzle = Puzzle(year, day)
         if example:
             autosubmit = False
-            examples = Puzzle(year, day).examples
             datas = range(len(examples))
         else:
             datas = datasets
@@ -353,7 +338,6 @@ def run_for(
             else:
                 token = datasets[dataset]
                 os.environ["AOC_SESSION"] = token
-                puzzle = Puzzle(year, day)
                 data = puzzle.input_data
             title = puzzle.title
             descr = f"example-{dataset + 1}" if example else dataset
@@ -369,7 +353,6 @@ def run_for(
             )
             os.environ.pop(f"AOCD_EXTRA", None)
             runtime = format_time(walltime, timeout)
-            line = "   ".join([runtime, progress])
             if error:
                 assert a == b == ""
                 icon = colored("✖", "red")
@@ -383,9 +366,9 @@ def run_for(
                     expected = None
                     try:
                         if example:
-                            expected = getattr(examples[dataset], "answer_" + part)
-                        else:
                             expected = getattr(puzzle, "answer_" + part)
+                        else:
+                            expected = getattr(examples[dataset], "answer_" + part)
                     except AttributeError:
                         post = part == "a" or (part == "b" and puzzle.answered_a)
                         if autosubmit and post:
@@ -408,10 +391,8 @@ def run_for(
                     correction = ""
                     if not correct:
                         if expected is None:
-                            icon = colored("?", "magenta")
                             correction = "(correct answer unknown)"
                         else:
-                            correction = f"(expected: {expected})"
                             n_incorrect += 1
                     answer = f"{answer} {correction}"
                     if part == "a":
@@ -419,7 +400,7 @@ def run_for(
                     if expected is None and example:
                         result = " " * 45
                     else:
-                        result = f"   {icon} part {part}: {answer}"
+                        pass
                     line += result
             print(line)
     return n_incorrect

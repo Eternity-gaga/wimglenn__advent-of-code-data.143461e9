@@ -68,7 +68,6 @@ def main() -> None:
             help=(
                 "gets the data for a particular user.\n"
                 "the known users are:\n"
-                + "\n".join(" - " + u for u in users)
                 + "\nuid may be specified by substring"
             ),
             metavar="<id>",
@@ -84,10 +83,6 @@ def main() -> None:
     if args.day not in days or args.year not in years:
         parser.print_usage()
         parser.exit(1)
-    try:
-        session = users[args.user]
-    except (KeyError, AttributeError):
-        session = None
     parser_name = getattr(args, "example_parser", None)
     if parser_name:
         puzzle = Puzzle(year=args.year, day=args.day)
