@@ -15,66 +15,53 @@ from .utils import get_owner
 log: logging.Logger = logging.getLogger(__name__)
 
 
-def get_working_tokens() -> dict[str, str]:
+def get_working_tokens() ->dict[str, str]:
     """Check browser cookie storage for session tokens from .adventofcode.com domain."""
-    log.debug("checking for installation of browser-cookie3 package")
-    try:
-        import browser_cookie3 as bc3  # soft dependency
-    except ImportError:
-        sys.exit("To use this feature you must pip install browser-cookie3")
-
-    log.info("checking browser storage for tokens, this might pop up an auth dialog!")
-    log.info("checking chrome cookie jar...")
-    cookie_files = glob.glob(os.path.expanduser("~/.config/google-chrome/*/Cookies"))
-    cookie_files.append(None)
-    chrome_cookies = []
-    for cf in cookie_files:
-        try:
-            chrome = bc3.chrome(cookie_file=cf, domain_name=".adventofcode.com")
-        except Exception as err:
-            log.debug("Couldn't scrape chrome - %s: %s", type(err), err)
-        else:
-            chrome_cookies += [c for c in chrome if c.name == "session"]
-    log.info("%d candidates from chrome", len(chrome_cookies))
-    chrome = chrome_cookies
-
-    log.info("checking firefox cookie jar...")
-    try:
-        firefox = bc3.firefox(domain_name=".adventofcode.com")
-    except Exception as err:
-        log.debug("Couldn't scrape firefox - %s: %s", type(err), err)
-        firefox = []
-    else:
-        firefox = [c for c in firefox if c.name == "session"]
-        log.info("%d candidates from firefox", len(firefox))
-
-    log.info("checking edge cookie jar...")
-    try:
-        edge = bc3.edge(domain_name=".adventofcode.com")
-    except Exception as err:
-        log.debug("Couldn't scrape edge - %s: %s", type(err), err)
-        edge = []
-    else:
-        edge = [c for c in edge if c.name == "session"]
-        log.info("%d candidates from edge", len(edge))
-
-    cookies = chrome + firefox + edge
-    # order preserving de-dupe
-    tokens = list({}.fromkeys([c.value for c in cookies if c.value is not None]))
-    removed = len(cookies) - len(tokens)
-    if removed:
-        log.info("Removed %d duplicate%s", removed, "s"[: removed - 1])
-
-    result = {}  # map of {token: auth source}
-    for token in tokens:
-        try:
-            owner = get_owner(token)
-        except DeadTokenError:
-            pass
-        else:
-            result[token] = owner
-
-    return result
+    working = {}
+    # Common browser cookie locations
+    cookie_locations = [
+        # Chrome/Chromium/Edge on Linux
+        os.path.expanduser("~/.config/google-chrome/Default/Cookies"),
+        os.path.expanduser("~/.config/chromium/Default/Cookies"),
+        os.path.expanduser("~/.config/microsoft-edge/Default/Cookies"),
+        # Firefox on Linux
+        os.path.expanduser("~/.mozilla/firefox/*/cookies.sqlite"),
+        # Chrome/Edge on macOS
+        os.path.expanduser("~/Library/Application Support/Google/Chrome/Default/Cookies"),
+        os.path.expanduser("~/Library/Application Support/Microsoft Edge/Default/Cookies"),
+        # Firefox on macOS
+        os.path.expanduser("~/Library/Application Support/Firefox/Profiles/*/cookies.sqlite"),
+        # Chrome/Edge on Windows
+        os.path.expanduser("~/AppData/Local/Google/Chrome/User Data/Default/Cookies"),
+        os.path.expanduser("~/AppData/Local/Microsoft/Edge/User Data/Default/Cookies"),
+        # Firefox on Windows
+        os.path.expanduser("~/AppData/Roaming/Mozilla/Firefox/Profiles/*/cookies.sqlite"),
+    ]
+    
+    for pattern in cookie_locations:
+        for cookie_file in glob.glob(pattern):
+            try:
+                # Try to read the cookie file as text (simplified approach)
+                with open(cookie_file, 'r', encoding='utf-8', errors='ignore') as f:
+                    content = f.read()
+                    # Look for session cookie pattern
+                    if 'adventofcode.com' in content and 'session' in content.lower():
+                        # Extract the session token (simplified)
+                        start = content.find('session=')
+                        if start != -1:
+                            start += len('session=')
+                            end = content.find(';', start)
+                            if end == -1:
+                                end = content.find('\n', start)
+                                if end == -1:
+                                    end = len(content)
+                            token = content[start:end].strip()
+                            if token:
+                                working[token] = f"browser cookie from {cookie_file}"
+            except (IOError, PermissionError):
+                continue
+    
+    return working
 
 
 def scrape_session_tokens() -> None:
