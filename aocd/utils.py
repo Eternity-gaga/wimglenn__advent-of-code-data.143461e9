@@ -91,18 +91,20 @@ class HttpClient:
         self.req_count["GET"] += 1
         return resp
 
-    def post(
-        self, url: str, token: str, fields: t.Mapping[str, str]
-    ) -> urllib3.BaseHTTPResponse:
-        # submitting answers
-        headers = self.pool_manager.headers | {"Cookie": f"session={token}"}
+    def post(self, url: str, token: str, fields: t.Mapping[str, str]
+        ) ->urllib3.BaseHTTPResponse:
+        """TODO: Implement this function"""
+        headers = self.pool_manager.headers | {
+            "Cookie": f"session={token}",
+            "Content-Type": "application/x-www-form-urlencoded"
+        }
         self._limiter()
-        resp = self.pool_manager.request_encode_body(
-            method="POST",
-            url=url,
-            fields=fields,
+        encoded_fields = urllib3.request.urlencode(fields)
+        resp = self.pool_manager.request(
+            "POST",
+            url,
             headers=headers,
-            encode_multipart=False,
+            body=encoded_fields
         )
         self.req_count["POST"] += 1
         return resp
