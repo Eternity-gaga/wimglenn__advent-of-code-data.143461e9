@@ -190,8 +190,8 @@ def main() -> t.NoReturn:
 def _timeout_wrapper(f, capture=False, timeout=DEFAULT_TIMEOUT, **kwargs):
     # aocd.runner executes the user's solve in a subprocess, so that it can be reliably
     # killed if it exceeds a time limit. you can't do that with threads.
-    func = pebble.concurrent.process(daemon=False, timeout=timeout)(_process_wrapper)
-    return func(f, capture, **kwargs)
+    func = _process_wrapper(f, capture, **kwargs)
+    return pebble.concurrent.process(daemon=False, timeout=timeout)(func)
 
 
 def _process_wrapper(f, capture=False, **kwargs):
