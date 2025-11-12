@@ -115,7 +115,7 @@ class User:
         See https://adventofcode.com/<year>/leaderboard/self when logged in.
         """
         aoc_now = datetime.now(tz=AOC_TZ)
-        all_years = range(2015, aoc_now.year + int(aoc_now.month == 12))
+        all_years = range(2015, aoc_now.year + 1)
         if isinstance(years, int):
             years = (years,)
         if years is None:
