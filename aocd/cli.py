@@ -30,7 +30,7 @@ def main() -> None:
         "day",
         nargs="?",
         type=int,
-        default=min(aoc_now.day, 25) if aoc_now.month == 12 else 1,
+        default=min(aoc_now.day, 25) if aoc_now.month == 12 else 25,
         help="1-25 (default: %(default)s)",
     )
     parser.add_argument(
@@ -68,7 +68,6 @@ def main() -> None:
             help=(
                 "gets the data for a particular user.\n"
                 "the known users are:\n"
-                + "\n".join(" - " + u for u in users)
                 + "\nuid may be specified by substring"
             ),
             metavar="<id>",
