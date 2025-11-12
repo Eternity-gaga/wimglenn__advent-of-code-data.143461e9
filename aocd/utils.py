@@ -251,16 +251,11 @@ def colored(txt: str, color: _ANSIColor | None) -> str:
     return f"\x1b[{code + 30}m{txt}{reset}"
 
 
-def get_plugins(group: str = "adventofcode.user") -> _EntryPointsType:
+def get_plugins(group: str='adventofcode.user') ->_EntryPointsType:
     """
     Currently installed plugins for user solves.
     """
-    try:
-        # Python 3.10+
-        return entry_points(group=group)
-    except TypeError:
-        # Python 3.9
-        return entry_points().get(group, [])
+    return entry_points(group=group)
 
 
 @cache
