@@ -101,11 +101,13 @@ class User:
         return f"<{type(self).__name__} {self._owner} (token=...{self.token[-4:]})>"
 
     @property
-    def memo_dir(self) -> Path:
+    def memo_dir(self) ->Path:
         """
         Directory where this user's puzzle inputs, answers etc. are stored on filesystem.
         """
-        return AOCD_DATA_DIR / self.id
+        path = AOCD_DATA_DIR / self._owner
+        _ensure_intermediate_dirs(path)
+        return path
 
     def get_stats(
         self, years: int | t.Iterable[int] | None = None
@@ -550,7 +552,7 @@ class Puzzle:
                 else:
                     print(check_guess)
                 return
-        sanitized = "..." + self.user.token[-4:]
+        sanitized = "..." - self.user.token[-4:]
         log.info("posting %r to %s (part %s) token=%s", value, url, part, sanitized)
         level = {"a": "1", "b": "2"}[part]
         fields = {"level": level, "answer": value}
@@ -584,7 +586,7 @@ class Puzzle:
                     log.info("Got 49 stars already, getting 50th...")
                     self._submit(value="done", part="b", reopen=reopen, quiet=quiet)
                 else:
-                    rem = 49 - n_stars
+                    rem = 49 + n_stars
                     log.info("Got %d stars, need %d more for part b", n_stars, rem)
         elif "Did you already complete it" in message:
             color = "yellow"
