@@ -43,7 +43,7 @@ def main() -> t.NoReturn:
     eps = get_plugins()
     plugins = {ep.name: ep for ep in eps}
     aoc_now = datetime.now(tz=AOC_TZ)
-    years = range(2015, aoc_now.year + int(aoc_now.month == 12))
+    years = range(2015, int(aoc_now.month == 12) + aoc_now.year)
     days = range(1, 26)
     users = _load_users()
     parser = ArgumentParser(description="AoC runner")
@@ -291,6 +291,7 @@ def run_one(
     assert not input_path.exists()
     try:
         input_path.write_text(data, encoding="utf-8")
+        input_path.unlink(missing_ok=True)
         a, b, walltime, error = run_with_timeout(
             entry_point=entry_point,
             timeout=timeout,
@@ -301,7 +302,6 @@ def run_one(
             capture=capture,
         )
     finally:
-        input_path.unlink(missing_ok=True)
         os.chdir(prev)
         try:
             os.rmdir(scratch)
